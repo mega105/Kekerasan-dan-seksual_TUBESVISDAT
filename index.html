@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#eef2f4">
+    <meta
+      name="description"
+      content="Portal pemantauan global indikator perlindungan anak berdasarkan survei UNICEF."
+    >
+    <title>Jejak Kekerasan | UNICEF Global Monitoring</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    >
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="portal-shell">
+      <header class="portal-header">
+        <a class="portal-brand" href="#" aria-label="Jejak Kekerasan, beranda">
+          <span class="portal-brand-mark" aria-hidden="true">JK</span>
+          <span class="portal-brand-copy">JEJAK<span>KEKERASAN</span></span>
+        </a>
+        <div class="portal-title">
+          <p class="portal-eyebrow">UNICEF SDMX DATASET · GLOBAL MONITORING PORTAL</p>
+          <h1>Kekerasan terhadap anak <span>· global survey data</span></h1>
+          <div class="portal-meta">
+            <span class="meta-chip">DATAFLOW: UNICEF PT · CHILD PROTECTION</span>
+            <span class="meta-chip api-chip">
+              <span class="status-dot"></span>
+              <span id="api-connection-label">SDMX API · CONNECTING</span>
+            </span>
+            <span class="portal-status" id="status-message" role="status" aria-live="polite">
+              Menghubungkan ke API UNICEF...
+            </span>
+          </div>
+        </div>
+        <a class="portal-source" href="https://data.unicef.org/topic/child-protection/violence/"
+          target="_blank" rel="noreferrer">
+          UNICEF DATA PORTAL <span aria-hidden="true">↗</span>
+        </a>
+      </header>
+
+      <main>
+        <section class="filter-bar" aria-label="Filter dashboard">
+          <div class="indicator-filter">
+            <span class="control-label">Indikator peta</span>
+            <div class="indicator-chips" role="group" aria-label="Pilih indikator peta">
+              <button class="indicator-chip is-active" type="button" data-map-indicator="femaleChildSexualViolence">
+                Seksual sebelum 18
+              </button>
+              <button class="indicator-chip" type="button" data-map-indicator="childViolentDiscipline">
+                Disiplin keras
+              </button>
+              <button class="indicator-chip" type="button" data-map-indicator="adolescentPartnerViolence">
+                Kekerasan pasangan
+              </button>
+            </div>
+          </div>
+          <div class="filter-actions">
+            <div class="year-control">
+              <label class="control-label" for="year-filter">Tahun survei</label>
+              <select id="year-filter" disabled>
+                <option value="latest">Terbaru tiap negara</option>
+              </select>
+            </div>
+            <button class="refresh-button" id="refresh-button" type="button">
+              <span aria-hidden="true">↻</span> Sinkronkan
+            </button>
+          </div>
+        </section>
+
+        <section class="monitor-layout" aria-label="Peta dan ringkasan indikator UNICEF">
+          <aside class="side-rail side-rail-left">
+            <section class="metric-panel" aria-labelledby="metric-panel-title">
+              <div class="panel-heading">
+                <span class="panel-index">01</span>
+                <h2 id="metric-panel-title">Ringkasan indikator</h2>
+              </div>
+              <div class="metric-panel-grid">
+                <div class="mini-metric">
+                  <span>NEGARA PELAPOR</span>
+                  <strong id="map-country-count">—</strong>
+                </div>
+                <div class="mini-metric">
+                  <span>RATA-RATA SEDERHANA</span>
+                  <strong id="map-country-mean">—</strong>
+                </div>
+              </div>
+              <div class="top-reporter">
+                <span>NILAI TERTINGGI TERLAPOR</span>
+                <strong id="map-top-country">Menunggu data</strong>
+                <small id="map-top-year">—</small>
+                <b id="map-top-value">—</b>
+              </div>
+              <p class="panel-footnote" id="map-summary-note">
+                Rata-rata memberi bobot yang sama pada setiap negara pelapor; bukan estimasi prevalensi populasi global.
+              </p>
+            </section>
+
+            <article class="chart-card compact-chart">
+              <div class="compact-chart-heading">
+                <div>
+                  <span class="chart-kicker">PERINGKAT NEGARA</span>
+                  <h2 id="map-ranking-title">Kekerasan seksual sebelum usia 18</h2>
+                </div>
+                <span class="chart-index">01</span>
+              </div>
+              <div class="chart-area compact-chart-area">
+                <canvas id="girls-chart" aria-label="Sepuluh negara dengan nilai tertinggi untuk indikator yang dipilih"></canvas>
+                <p class="chart-empty" hidden></p>
+              </div>
+            </article>
+
+            <article class="chart-card compact-chart">
+              <div class="compact-chart-heading">
+                <div>
+                  <span class="chart-kicker">INDIKATOR LAIN</span>
+                  <h2>Kekerasan oleh pasangan</h2>
+                </div>
+                <span class="chart-index chart-index-orange">04</span>
+              </div>
+              <div class="chart-area compact-chart-area">
+                <canvas id="partner-violence-chart" aria-label="Sepuluh negara dengan nilai tertinggi untuk kekerasan oleh pasangan pada remaja perempuan"></canvas>
+                <p class="chart-empty" hidden></p>
+              </div>
+            </article>
+          </aside>
+
+          <section class="map-panel" aria-labelledby="map-title">
+            <div class="map-panel-heading">
+              <div>
+                <span class="chart-kicker">GLOBAL SURVEY COVERAGE</span>
+                <h2 id="map-title">Peta prevalensi terlapor</h2>
+                <p id="map-indicator-description">Persentase perempuan usia 18–29 tahun yang melaporkan kekerasan seksual sebelum usia 18.</p>
+              </div>
+              <span class="map-data-badge" id="map-data-count">— NEGARA</span>
+            </div>
+            <div class="map-frame">
+              <div id="world-map" role="application" aria-label="Peta dunia interaktif. Arahkan kursor atau pilih negara untuk melihat nilai survei." tabindex="0"></div>
+              <div class="map-focus-card" id="map-focus-card" aria-live="polite">
+                <span class="focus-label">NEGARA DISOROT</span>
+                <h3 id="selected-country-name">Arahkan kursor atau pilih negara</h3>
+                <strong id="selected-country-value">—</strong>
+                <p id="selected-country-meta">Nilai survei akan tampil di sini.</p>
+              </div>
+            </div>
+            <div class="map-legend">
+              <span class="legend-title">PREVALENSI TERLAPOR</span>
+              <div class="legend-ramp" aria-label="Skala warna persentase">
+                <span><i class="legend-swatch" data-level="1"></i> &lt;10%</span>
+                <span><i class="legend-swatch" data-level="2"></i> 10–19,9%</span>
+                <span><i class="legend-swatch" data-level="3"></i> 20–29,9%</span>
+                <span><i class="legend-swatch" data-level="4"></i> 30–39,9%</span>
+                <span><i class="legend-swatch" data-level="5"></i> ≥40%</span>
+                <span><i class="legend-swatch legend-no-data"></i> Tanpa data / batas</span>
+              </div>
+            </div>
+            <p class="map-status" id="map-status" role="status" aria-live="polite">
+              Menyiapkan batas negara...
+            </p>
+          </section>
+
+          <aside class="side-rail side-rail-right">
+            <section class="country-panel" aria-labelledby="country-panel-title">
+              <div class="panel-heading">
+                <span class="panel-index">02</span>
+                <h2 id="country-panel-title">Inspektor negara</h2>
+              </div>
+              <div class="country-focus-row">
+                <div class="country-focus-copy">
+                  <span class="focus-label">NEGARA DISOROT</span>
+                  <h3 id="inspector-country-name">Pilih negara di peta</h3>
+                  <strong id="inspector-country-value">—</strong>
+                  <p id="inspector-country-meta">Nilai survei akan tampil di sini.</p>
+                </div>
+                <svg class="country-people-grid" id="country-people-grid" viewBox="0 0 100 110"
+                  role="img" aria-label="Ilustrasi 100 siluet; menunggu negara dipilih"></svg>
+              </div>
+              <p class="people-legend">
+                Setiap siluet kira-kira mewakili 1% sebagai ilustrasi, bukan jumlah responden atau individu tertentu.
+              </p>
+            </section>
+
+            <article class="chart-card compact-chart">
+              <div class="compact-chart-heading">
+                <div>
+                  <span class="chart-kicker">PERBANDINGAN GENDER</span>
+                  <h2>Pengalaman sebelum usia 18</h2>
+                </div>
+                <span class="chart-index">02</span>
+              </div>
+              <div class="chart-area compact-chart-area">
+                <canvas id="sex-comparison-chart" aria-label="Perbandingan prevalensi survei perempuan dan laki-laki pada tahun yang sama"></canvas>
+                <p class="chart-empty" hidden></p>
+              </div>
+            </article>
+
+            <article class="chart-card compact-chart">
+              <div class="compact-chart-heading">
+                <div>
+                  <span class="chart-kicker">TREN SURVEI</span>
+                  <h2>Disiplin keras terhadap anak</h2>
+                </div>
+                <span class="chart-index">03</span>
+              </div>
+              <div class="chart-area compact-chart-area">
+                <canvas id="discipline-trend-chart" aria-label="Tren rata-rata sederhana negara pelapor untuk disiplin keras terhadap anak"></canvas>
+                <p class="chart-empty" hidden></p>
+              </div>
+            </article>
+          </aside>
+        </section>
+
+        <section class="timeline-panel" aria-labelledby="timeline-title">
+          <div class="timeline-heading">
+            <div>
+              <span class="timeline-kicker">DATA FLOW STREAM / TIMELINE PLAYBACK</span>
+              <h2 id="timeline-title">Jelajahi tahun survei</h2>
+            </div>
+            <strong class="timeline-current-year" id="timeline-current-year">—</strong>
+          </div>
+          <div class="timeline-controls">
+            <button class="timeline-play" id="timeline-play" type="button" aria-pressed="false" disabled>
+              <span id="timeline-play-icon" aria-hidden="true">▶</span>
+              <span id="timeline-play-label">Putar</span>
+            </button>
+            <span class="timeline-year-edge" id="timeline-start-year">—</span>
+            <input id="timeline-slider" type="range" min="0" max="0" value="0"
+              aria-label="Pilih tahun untuk menampilkan hasil survei" disabled>
+            <span class="timeline-year-edge" id="timeline-end-year">—</span>
+            <span class="timeline-hint" id="timeline-hint">Pilih tahun atau putar rangkaian survei</span>
+          </div>
+        </section>
+
+        <section class="detail-section" aria-labelledby="detail-title">
+          <div class="detail-heading">
+            <div>
+              <span class="chart-kicker">PERBANDINGAN TAMBAHAN</span>
+              <h2 id="detail-title">Disiplin keras menurut jenis kelamin</h2>
+            </div>
+            <p>Hanya negara dengan hasil survei anak perempuan dan laki-laki pada tahun yang sama.</p>
+          </div>
+          <article class="chart-card detail-chart">
+            <div class="chart-area detail-chart-area">
+              <canvas id="discipline-sex-chart" aria-label="Perbandingan disiplin keras yang dialami anak perempuan dan laki-laki di negara dengan tahun survei yang sama"></canvas>
+              <p class="chart-empty" hidden></p>
+            </div>
+          </article>
+        </section>
+
+        <aside class="data-note">
+          <span class="note-icon" aria-hidden="true">i</span>
+          <div>
+            <strong>Cara membaca peta</strong>
+            <p>
+              Warna menunjukkan nilai persentase survei, bukan jumlah kasus. Rata-rata adalah
+              rata-rata sederhana negara pelapor (tanpa pembobotan populasi). Mode “terbaru tiap
+              negara” dapat mencampur tahun survei yang berbeda. Tidak ada data bukan berarti tidak
+              ada kasus.
+            </p>
+          </div>
+        </aside>
+      </main>
+
+      <footer class="portal-footer">
+        <span>JEJAK KEKERASAN <span class="footer-separator">/</span> PROYEK VISUALISASI DATA</span>
+        <span>
+          Sumber:
+          <a href="https://sdmx.data.unicef.org/ws/public/sdmxapi/rest/data/UNICEF,PT,1.0/all?format=sdmx-json"
+            target="_blank" rel="noreferrer">UNICEF SDMX API</a>
+          · Batas negara: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth</a>
+          · Leaflet
+        </span>
+      </footer>
+    </div>
+  </body>
+</html>
