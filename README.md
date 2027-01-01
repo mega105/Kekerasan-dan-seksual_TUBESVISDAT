@@ -67,9 +67,9 @@ Import the group GitHub repository into Vercel, choose **Other** as the framewor
 
 ## Team
 
-- Faishal — data collection and cleaning
-- Adrian — original repository, data/map/chart implementation and deployment
-- Krisnia Syahwadani (Nia) — frontend redesign, UI/UX and testing
+- M. Faishal Rafid (103012580034) — data collection and cleaning
+- Adrian Maulana (103012580060) — original repository, data/map/chart implementation and deployment
+- Krisnia Syahwadani (103012580012) — frontend redesign, UI/UX and testing
 - Bintang — documentation and presentation
 
 Add all members' NIMs and full official names before submission.
