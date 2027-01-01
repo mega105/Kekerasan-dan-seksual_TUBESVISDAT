@@ -65,12 +65,101 @@ function renderCarousel(){
   });
 }
 function moveTopic(delta){activeTopic=(activeTopic+delta+TOPICS.length)%TOPICS.length;renderCarousel();}
-function setupCarousel(){
-  renderCarousel();$("carousel-prev").addEventListener("click",()=>moveTopic(-1));$("carousel-next").addEventListener("click",()=>moveTopic(1));
-  const track=$("hero-cards");let start=null;
-  track.addEventListener("touchstart",e=>{start=e.changedTouches[0].clientX;},{passive:true});
-  track.addEventListener("touchend",e=>{if(start===null)return;const dx=e.changedTouches[0].clientX-start;if(Math.abs(dx)>40)moveTopic(dx<0?1:-1);start=null;},{passive:true});
-  track.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();moveTopic(e.key==="ArrowLeft"?-1:1);track.querySelector('[data-offset="0"]')?.focus();}});
+
+function setupCarousel() {
+  renderCarousel();
+
+  $("carousel-prev").addEventListener("click", () => {
+    moveTopic(-1);
+  });
+
+  $("carousel-next").addEventListener("click", () => {
+    moveTopic(1);
+  });
+
+  const track = $("hero-cards");
+
+  let start = null;
+  let suppressClickUntil = 0;
+
+  // Detect mouse drag or touch swipe
+  track.addEventListener("pointerdown", e => {
+    if (!e.isPrimary || e.button !== 0) return;
+
+    start = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY
+    };
+  });
+
+  window.addEventListener("pointermove", e => {
+    if (!start || e.pointerId !== start.id) return;
+
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+
+    track.classList.toggle(
+      "is-dragging",
+      Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)
+    );
+  });
+
+  function finishDrag(e, cancelled = false) {
+    if (!start || e.pointerId !== start.id) return;
+
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+
+    start = null;
+
+    track.classList.remove("is-dragging");
+
+    if (
+      !cancelled &&
+      Math.abs(dx) > 40 &&
+      Math.abs(dx) > Math.abs(dy)
+    ) {
+      suppressClickUntil = Date.now() + 350;
+
+      moveTopic(dx < 0 ? 1 : -1);
+    }
+  }
+
+  window.addEventListener("pointerup", e => {
+    finishDrag(e);
+  });
+
+  window.addEventListener("pointercancel", e => {
+    finishDrag(e, true);
+  });
+
+  // Prevent accidental clicks after dragging
+  track.addEventListener("click", e => {
+    if (
+      Date.now() < suppressClickUntil &&
+      e.detail !== 0
+    ) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+
+  // Keyboard navigation
+  track.addEventListener("keydown", e => {
+    if (
+      e.key !== "ArrowLeft" &&
+      e.key !== "ArrowRight"
+    ) return;
+
+    e.preventDefault();
+
+    moveTopic(e.key === "ArrowLeft" ? -1 : 1);
+
+    track
+      .querySelector('[data-offset="0"]')
+      ?.focus({ preventScroll: true });
+  });
 }
 
 // ---------- SDMX data (preserved and extended from Adrian's implementation) ----------
@@ -443,4 +532,39 @@ function configureControls(){
     });
   });
 }
-setupCarousel();setupStory();configureControls();loadData();
+setupCarousel();
+setupReadingProgress();
+setupStory();
+configureControls();
+loadData();
+
+
+function setupReadingProgress() {
+  const bar = document.querySelector(".reading-progress span");
+
+  if (!bar) return;
+
+  function update() {
+    const page = document.documentElement;
+
+    const max = page.scrollHeight - page.clientHeight;
+
+    const progress = max > 0
+      ? Math.max(0, Math.min(1, window.scrollY / max))
+      : 0;
+
+    bar.style.transform = "scaleX(" + progress + ")";
+  }
+
+  window.addEventListener("scroll", update, {
+    passive: true
+  });
+
+  window.addEventListener("resize", update);
+
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(update).observe(document.body);
+  }
+
+  update();
+}

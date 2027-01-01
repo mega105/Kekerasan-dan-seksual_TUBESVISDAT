@@ -14,42 +14,145 @@
 </head>
 <body>
   <a class="skip-link" href="#explore">Skip to data explorer</a>
-  <header class="hero" id="home">
-    <div class="cloud cloud-left" aria-hidden="true"></div><div class="cloud cloud-right" aria-hidden="true"></div>
-    <nav class="navbar container" aria-label="Main navigation">
-      <a class="brand" href="#home">Un<span>Silenced.</span></a>
-      <div class="nav-links">
-        <a href="#story">The story</a><a href="#explore">Explore data</a><a href="#methodology">About the data</a>
-      </div>
-      <a class="button button-navy nav-resource" href="#resources">Resources <span aria-hidden="true">↗</span></a>
-    </nav>
-    <div class="hero-intro container">
-      <p class="eyebrow hero-kicker">A data story about childhood and safety</p>
-      <h1>Every child deserves<br><em>a childhood free from violence.</em></h1>
-      <p class="hero-description">Explore international survey evidence on sexual violence before age 18. Understand the numbers, the people behind them, and what the data cannot tell us.</p>
-      <div class="hero-actions">
-        <a class="button button-navy" href="#story">Begin the story <span aria-hidden="true">↓</span></a>
-        <a class="button button-outline" href="#explore">Explore the data <span aria-hidden="true">↗</span></a>
-      </div>
+  
+<div class="reading-progress" aria-hidden="true">
+  <span></span>
+</div>
+
+<div class="reading-progress" aria-hidden="true">
+  <span></span>
+</div>
+
+<header class="hero" id="home">
+
+  <div class="cloud cloud-left" aria-hidden="true"></div>
+  <div class="cloud cloud-right" aria-hidden="true"></div>
+
+  <!-- Navigation -->
+  <nav class="navbar container" aria-label="Main navigation">
+    <a class="brand" href="#home">
+      Un<span>Silenced.</span>
+    </a>
+
+    <div class="nav-links">
+      <a href="#reflection">The story</a>
+      <a href="#explore">Explore data</a>
+      <a href="#methodology">About the data</a>
     </div>
-    <div class="hero-carousel container" aria-label="Childhood and safety educational topics">
-      <div class="carousel-track" id="hero-cards" aria-live="polite"></div>
-      <div class="carousel-controls">
-        <button class="circle-button" id="carousel-prev" type="button" aria-label="Previous topic">‹</button>
-        <div id="carousel-dots" class="carousel-dots" aria-label="Choose topic"></div>
-        <button class="circle-button" id="carousel-next" type="button" aria-label="Next topic">›</button>
-      </div>
-      <p class="hero-caption">Fictional editorial illustrations, not portraits or accounts of real survivors. Topics are educational, not individual survey categories.</p>
+
+    <a class="button button-navy nav-resource" href="#resources">
+      Resources <span aria-hidden="true">↗</span>
+    </a>
+  </nav>
+
+  <!-- Hero introduction -->
+  <div class="hero-intro container">
+    <p class="eyebrow hero-kicker">
+      A data story about childhood and safety
+    </p>
+
+    <h1>
+      Every child deserves<br>
+      <em>a childhood free from violence.</em>
+    </h1>
+
+    <p class="hero-description">
+      Explore the global survey evidence on sexual violence
+      before age 18 — and what the available data
+      can and cannot tell us.
+    </p>
+
+    <div class="hero-actions">
+      <a class="button button-navy" href="#reflection">
+        Begin the story <span aria-hidden="true">↓</span>
+      </a>
+
+      <a class="button button-outline" href="#explore">
+        Explore the data <span aria-hidden="true">↗</span>
+      </a>
     </div>
-  </header>
+  </div>
+
+  <!-- Educational carousel -->
+  <div class="hero-carousel container"
+       aria-label="Childhood and safety educational topics">
+
+    <div class="carousel-track"
+         id="hero-cards"
+         aria-live="polite">
+    </div>
+
+    <div class="carousel-controls">
+
+      <button class="circle-button"
+              id="carousel-prev"
+              type="button"
+              aria-label="Previous topic">‹</button>
+
+      <div id="carousel-dots"
+           class="carousel-dots"
+           aria-label="Choose topic"></div>
+
+      <button class="circle-button"
+              id="carousel-next"
+              type="button"
+              aria-label="Next topic">›</button>
+
+    </div>
+
+    <p class="carousel-hint">
+      Swipe, drag, or use the arrows to explore.
+    </p>
+
+    <p class="hero-caption">
+      Fictional editorial illustrations, not portraits or accounts
+      of real survivors. Topics are educational,
+      not individual survey categories.
+    </p>
+
+  </div>
+</header>
 
   <main>
+
+<section class="reflection-section"
+         id="reflection"
+         aria-labelledby="reflection-heading">
+
+  <div class="container reflection-layout">
+
+    <div class="reflection-art"
+         role="img"
+         aria-label="Editorial illustration of two fictional children flying kites">
+    </div>
+
+    <div class="reflection-copy">
+
+      <h2 id="reflection-heading">
+        Behind every number is a childhood.
+      </h2>
+
+      <p>
+        Every child deserves the freedom to learn, play, and dream.
+        Statistics help us understand the scale of violence,
+        but they never tell a person's whole story.
+      </p>
+
+      <a class="button button-outline" href="#story">
+        Discover the data <span aria-hidden="true">↓</span>
+      </a>
+
+    </div>
+
+  </div>
+</section>
+
     <section class="story-section section-space" id="story" aria-labelledby="story-heading">
       <div class="container">
         <div class="section-intro centered">
           <p class="eyebrow">Behind the numbers</p>
-          <h2 id="story-heading">A childhood, not just a percentage.</h2>
-          <p>Each statistic represents an experience. Start with the global estimate, then look more closely at the information available from individual surveys.</p>
+         <h2 id="story-heading">What do the numbers tell us?</h2>
+          <p> Start with a global estimate, then explore country survey results and the gaps in available data.</p>
           <p class="content-note">Content note: this page discusses childhood sexual violence without graphic descriptions. You may skip the story and go straight to the data.</p>
         </div>
         <div class="story-grid">
