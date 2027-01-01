@@ -35,6 +35,12 @@ const SOURCES = {
 const AGE_LABELS = {Y1T14:"1–14 years",Y11:"11 years",Y13:"13 years",Y15:"15 years",Y13T15:"13–15 years",Y15T17:"15–17 years",Y18T29:"18–29 years (retrospective)"};
 const SEX_LABELS = {_T:"All sexes",F:"Female",M:"Male"};
 const WEALTH_LABELS = {Q1:"Wealth: quintile 1",Q2:"Wealth: quintile 2",Q3:"Wealth: quintile 3",Q4:"Wealth: quintile 4",Q5:"Wealth: quintile 5",B20:"Wealth group B20",M40:"Wealth group M40",R40:"Wealth group R40",B40:"Wealth group B40",R60:"Wealth group R60"};
+function ageLabel(code) {
+  if(AGE_LABELS[code]) return AGE_LABELS[code];
+  const match=/^Y(\d+)(?:T(\d+))?$/.exec(code??"");
+  if(!match) return null;
+  return match[2]?match[1]+"–"+match[2]+" years":match[1]+" years";
+}
 const PALETTE = {blue:"#397fa9",deep:"#236b98",light:"#92bed5",grid:"#e3edf3",muted:"#45677d",navy:"#153b57"};
 const MAP_COLORS = ["#c6e5f4","#91c8e3","#529fc6","#2677a4","#174a75"];
 const $ = id => document.getElementById(id);
@@ -171,7 +177,7 @@ function parseIntegrated(payload) {
     if(!config || r.review_count===true || String(r.review_count).toLowerCase()==="true") continue;
     if(r.unit!==config.unit || typeof r.value!=="number" || !Number.isFinite(r.value) || r.value<0 || !Number.isInteger(r.year)) continue;
     if(r.unit==="PCNT"&&r.value>100 || r.unit==="COUNT"&&!Number.isInteger(r.value)) continue;
-    if(!r.country_code||!r.country_name||!AGE_LABELS[r.age_group]||!SEX_LABELS[r.sex_group]||!["country_or_territory","subnational"].includes(r.area_type)) continue;
+    if(!r.country_code||!r.country_name||!ageLabel(r.age_group)||!SEX_LABELS[r.sex_group]||!["country_or_territory","subnational"].includes(r.area_type)) continue;
     const breakdown=breakdownKey(r);
     const key=JSON.stringify([r.indicator_code,r.country_code,r.year,r.age_group,r.sex_group,r.area_type,breakdown]);
     if(seen.has(key)) throw Error("Duplicate observation key: "+key);
@@ -180,6 +186,39 @@ function parseIntegrated(payload) {
   }
   if(!result.length) throw Error("No valid cleaned observations");
   return result;
+}
+function registerSupplementalIndicators(payload) {
+  const topicDetails={
+    snphar:["Indonesia · SNPHAR","Kemen PPPA"],
+    additional:["Additional indicators","Other sources"]
+  };
+  for(const row of payload) {
+    const code=row.indicator_code;
+    if(!code||INDICATORS[code]) continue;
+    let topic="additional";
+    if(code.startsWith("IDN_SNPHAR_")) topic="snphar";
+    else if(code.startsWith("UNODC_HOM_")) topic="fatal";
+    else if(code.startsWith("PT_ST_")) topic="bullying";
+    else if(code.startsWith("HBSC_")) {
+      if(["HBSC_29","HBSC_57"].includes(code)) topic="fighting";
+      else if(["HBSC_143","HBSC_32","HBSC_70","HBSC_71","HBSC_72"].includes(code)) topic="cyber";
+      else topic="bullying";
+    }
+    const source=row.organization||"Other sources";
+    INDICATORS[code]={
+      topic,
+      title:row.indicator_name||code,
+      description:"Reported indicator from "+source+". Read the source notes and survey period before comparing observations.",
+      unit:row.unit,
+      source,
+      source_url:row.source_url,
+      cuts:row.unit==="PCNT"?[10,25,50,75]:[]
+    };
+    if(!TOPIC_GROUPS.some(group=>group[0]===topic)) {
+      const [label,groupSource]=topicDetails[topic]||[source+" indicators",source];
+      TOPIC_GROUPS.push([topic,label,groupSource,code]);
+    }
+  }
 }
 const unique = xs => [...new Set(xs)];
 const getMetric = () => INDICATORS[indicatorFilter.value]||INDICATORS[FEMALE];
@@ -209,7 +248,7 @@ function updateFilterOptions(reset=false) {
   setOptions(scopeFilter,scopes.map(v=>[v,v==="subnational"?"Subnational areas":"Countries / territories"]),reset?"country_or_territory":null,"country_or_territory");
   const scoped=scopedRows();
   const ages=unique(scoped.map(r=>r.age_group)).sort((a,b)=>Number(a.match(/\d+/)[0])-Number(b.match(/\d+/)[0]));
-  setOptions(ageFilter,ages.map(v=>[v,AGE_LABELS[v]]),reset?"Y13":null,"Y13");
+  setOptions(ageFilter,ages.map(v=>[v,ageLabel(v)]),reset?"Y13":null,"Y13");
   const ageRows=scoped.filter(r=>r.age_group===ageFilter.value);
   const sexes=["_T","F","M"].filter(v=>ageRows.some(r=>r.sex_group===v));
   setOptions(sexFilter,sexes.map(v=>[v,SEX_LABELS[v]]),reset?"_T":null,"_T");
@@ -284,6 +323,8 @@ function selectStoryData() {
   const georgia=sexual.find(r=>r.indicator_code===FEMALE&&r.country_code==="GEO"&&r.year===2022);
   const kenyaMale=sexual.find(r=>r.indicator_code===MALE&&r.country_code==="KEN"&&r.year===2022);
   const kenyaFemale=sexual.find(r=>r.indicator_code===FEMALE&&r.country_code==="KEN"&&r.year===2022);
+  const indonesiaRows=records.filter(r=>r.country_code==="IDN"&&r.area_type==="country_or_territory");
+  const indonesiaSexual=indonesiaRows.find(r=>r.indicator_code==="IDN_SNPHAR_SEX_12M"&&r.year===2024&&r.sex_group==="_T"&&r.age_group==="Y13T17");
   storyExamples=[georgia,kenyaMale];
   text("global-number",formatPercent(georgia?.value));
   text("global-description",georgia?"In Georgia's 2022 survey, this share of women aged 18–29 reported sexual violence before age 18.":"The example observation is unavailable.");
@@ -296,17 +337,37 @@ function selectStoryData() {
   text("coverage-female",formatCount(female));text("coverage-male",formatCount(male));
   const max=Math.max(1,female,male);
   $("coverage-female-bar").style.width=(female/max*100)+"%";$("coverage-male-bar").style.width=(male/max*100)+"%";
+  const indonesiaYears=unique(indonesiaRows.map(r=>r.year)).sort((a,b)=>a-b);
+  const indonesiaSeries=unique(indonesiaRows.map(r=>r.indicator_code)).length;
+  text("indonesia-observation-count",formatCount(indonesiaRows.length));
+  text("indonesia-survey-years",indonesiaYears.join(", ")||"—");
+  text("indonesia-story-coverage",indonesiaRows.length
+    ?indonesiaRows.length+" observations across "+indonesiaSeries+" indicator series. These are survey records, not people."
+    :"No Indonesian survey observations are available in this dataset.");
+  text("indonesia-visual-value",formatPercent(indonesiaSexual?.value));
+  text("indonesia-visual-title",indonesiaSexual?indonesiaSexual.source:"Indonesia survey estimate unavailable");
+  text("indonesia-visual-description",indonesiaSexual
+    ?"Reported sexual violence in the previous 12 months among respondents aged 13–17; all sexes."
+    :"The selected Indonesian SNPHAR observation is unavailable.");
+  text("indonesia-visual-note","A survey estimate for this age group and period, not an incident count or a rate for every child in Indonesia.");
+  const indonesiaSource=$("indonesia-visual-source");
+  if(indonesiaSexual?.source_url){indonesiaSource.href=indonesiaSexual.source_url;indonesiaSource.textContent="Kemen PPPA · SNPHAR 2024 ↗";}
+  $("indonesia-explore-button").disabled=!indonesiaSexual;
   renderStoryStep(activeStoryStep);
 }
 function renderStoryStep(index) {
-  activeStoryStep=Math.max(0,Math.min(2,index));
+  activeStoryStep=Math.max(0,Math.min(3,index));
   const coverage=activeStoryStep===2;
+  const indonesia=activeStoryStep===3;
   document.querySelectorAll("[data-story-step]").forEach(el=>el.classList.toggle("is-active",Number(el.dataset.storyStep)===activeStoryStep));
   document.querySelectorAll(".story-progress i").forEach((el,i)=>el.classList.toggle("is-active",i===activeStoryStep));
-  $("story-prev").disabled=activeStoryStep===0;$("story-next").disabled=coverage;
-  $("story-pictogram-wrap").hidden=coverage;$("story-coverage").hidden=!coverage;
+  $("story-prev").disabled=activeStoryStep===0;$("story-next").disabled=indonesia;
+  $("story-pictogram-wrap").hidden=coverage||indonesia;$("story-coverage").hidden=!coverage;$("story-indonesia").hidden=!indonesia;
   if(coverage) {
     text("story-visual-label","The data gap");text("story-visual-title","Areas with available observations");text("story-visual-source","UNICEF · integrated cleaned dataset");return;
+  }
+  if(indonesia) {
+    text("story-visual-label","Indonesia · SNPHAR 2024");text("story-visual-title","A specific survey observation");text("story-visual-source","Kemen PPPA · National Survey on Child Violence Experiences (SNPHAR)");return;
   }
   const r=storyExamples[activeStoryStep];
   text("story-visual-label",r?r.country_name+" · "+r.year:activeStoryStep===0?"Georgia · 2022":"Kenya · 2022");
@@ -319,6 +380,13 @@ function setupStory(){
   createPeopleGrid($("story-people-grid"),"story");createPeopleGrid($("country-people-grid"),"country");renderStoryStep(0);
   $("story-prev").addEventListener("click",()=>navigateStory(activeStoryStep-1));
   $("story-next").addEventListener("click",()=>navigateStory(activeStoryStep+1));
+  $("indonesia-explore-button").addEventListener("click",()=>{
+    if(!INDICATORS.IDN_SNPHAR_SEX_12M)return;
+    indicatorFilter.value="IDN_SNPHAR_SEX_12M";onFilterChange(true);
+    if([...yearFilter.options].some(option=>option.value==="2024"))yearFilter.value="2024";
+    renderDashboard();chooseCountry("IDN",true);
+    $("explore").scrollIntoView({behavior:REDUCED_MOTION?"instant":"smooth"});
+  });
   if("IntersectionObserver" in window){
     const observer=new IntersectionObserver(entries=>{
       const visible=entries.filter(e=>e.isIntersecting).sort((a,b)=>Math.abs(a.boundingClientRect.top-window.innerHeight*.33)-Math.abs(b.boundingClientRect.top-window.innerHeight*.33));
@@ -430,14 +498,14 @@ function createMapTooltip(feature,row) {
   const el=document.createElement("div");el.className="map-tooltip";
   const name=document.createElement("strong"),value=document.createElement("span"),meta=document.createElement("small");
   name.textContent=row?.country_name??getMapAreaName(feature);value.textContent=row?formatPercent(row.value):"No data";
-  meta.textContent=row?row.year+" · "+SEX_LABELS[row.sex_group]+" · "+AGE_LABELS[row.age_group]:"No observation for this selection";
+  meta.textContent=row?row.year+" · "+SEX_LABELS[row.sex_group]+" · "+ageLabel(row.age_group):"No observation for this selection";
   el.append(name,value,meta);return el;
 }
 function showCountryFocus(code,featureName) {
   const r=rowsByArea.get(code),name=r?.country_name??featureName;
   text("inspector-country-name",name??"Choose an area");
   text("inspector-country-value",formatValue(r?.value));
-  text("inspector-country-meta",r?r.year+" · "+SEX_LABELS[r.sex_group]+" · "+AGE_LABELS[r.age_group]+" · "+(r.unit==="COUNT"?"Recorded victims":"Percent"):name?"No observation for this filter. Missing data is not zero.":"Use the area selector or map.");
+  text("inspector-country-meta",r?r.year+" · "+SEX_LABELS[r.sex_group]+" · "+ageLabel(r.age_group)+" · "+(r.unit==="COUNT"?"Recorded victims":"Percent"):name?"No observation for this filter. Missing data is not zero.":"Use the area selector or map.");
   text("inspector-country-source",r?.source?"Source: "+r.source:"");$("inspector-country-source").hidden=!r?.source;
   text("inspector-note-text",[r?.note,r?.status?"Observation status: "+r.status:""].filter(Boolean).join(" · "));
   $("inspector-footnote").hidden=!(r?.note||r?.status);$("inspector-footnote").open=false;
@@ -509,7 +577,9 @@ function updateMapSummary() {
   const config=getMetric(),count=currentRows.length;
   text("indicator-title",config.title);text("map-indicator-description",config.description);
   text("indicator-unit",isCount()?"Count":"Percent (%)");
-  const link=$("indicator-source-link");link.href=SOURCES[config.source];link.textContent=config.source+" ↗";
+  const sourceRow=currentRows.find(r=>r.source_url)||records.find(r=>r.indicator_code===indicatorFilter.value&&r.source_url);
+  const sourceName=sourceRow?.organization||config.source;
+  const link=$("indicator-source-link");link.href=sourceRow?.source_url||SOURCES[sourceName]||"#methodology";link.textContent=(sourceName||"Source")+" ↗";
   text("map-country-count",formatCount(count));
   text("map-year-range",yearSpan(currentRows));text("map-data-count",count+" areas");
   text("metric-two-label",isCount()?"Recorded victims in selected area":"Mean of area values");
@@ -569,7 +639,12 @@ function renderTable() {
   if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="No observations for this selection.";tr.append(td);body.append(tr);}
   else for(const r of rows) {
     const tr=document.createElement("tr");
-    for(const val of [r.country_name,r.year,formatValue(r.value,r.unit),AGE_LABELS[r.age_group],SEX_LABELS[r.sex_group],r.source||r.organization,r.note||"—"]){const td=document.createElement("td");td.textContent=String(val);tr.append(td);}
+    for(const val of [r.country_name,r.year,formatValue(r.value,r.unit),ageLabel(r.age_group),SEX_LABELS[r.sex_group]]){const td=document.createElement("td");td.textContent=String(val);tr.append(td);}
+    const sourceCell=document.createElement("td"),sourceLabel=r.source||r.organization||"—";
+    if(/^https:\/\//i.test(r.source_url||"")) {
+      const link=document.createElement("a");link.href=r.source_url;link.textContent=sourceLabel;link.target="_blank";link.rel="noopener noreferrer";sourceCell.append(link);
+    } else sourceCell.textContent=sourceLabel;
+    const noteCell=document.createElement("td");noteCell.textContent=r.note||"—";tr.append(sourceCell,noteCell);
     body.append(tr);
   }
   $("download-csv").disabled=!rows.length;
@@ -598,7 +673,8 @@ async function loadData() {
   loading=true;refreshButton.disabled=true;stopTimelinePlayback();
   text("api-connection-label","Loading integrated data");
   try {
-    const raw=await fetchJson(DATA_URL,12000),cleaned=parseIntegrated(raw);
+    const raw=await fetchJson(DATA_URL,12000);registerSupplementalIndicators(raw);
+    const cleaned=parseIntegrated(raw);
     rawRecords=raw;records=cleaned;
     text("dataset-indicator-count",unique(raw.map(r=>r.indicator_code)).length);
     text("dataset-source-count",unique(raw.map(r=>r.organization)).length);

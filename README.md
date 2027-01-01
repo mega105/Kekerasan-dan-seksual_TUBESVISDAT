@@ -32,7 +32,9 @@ Indicator metadata: [SDG 16.2.3](https://data.unicef.org/sdgs/goal-16-peace-just
 Methodology: [When Numbers Demand Action (UNICEF)](https://data.unicef.org/resources/when-numbers-demand-action/).  
 Map boundary data: [Natural Earth, 1:110m admin-0 countries](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson) (public domain).
 
-- The supplied local snapshot was retrieved on 30 December 2026 (Asia/Jakarta). It is an unmodified response from the public API, not dummy data. Live data may differ as UNICEF updates its database.
+- The explorer uses an integrated local dataset from UNICEF, HBSC, UNODC, WHO GSHS and Indonesia's Kemen PPPA. It contains 7,790 records across 27 indicator codes. The files in `data/data-baru/` were merged into the root dataset: new rows replace matching observations, while 128 observations found only in the previous dataset are retained (including the female/male retrospective sexual-violence series). Three legacy fractional homicide counts were excluded, as directed by the new dataset's interpretation notes. The CSV and JSON contain the same rows; the dashboard reads the JSON.
+- The supplied UNICEF snapshot was retrieved on 30 December 2026 (Asia/Jakarta). It is an unmodified response from the public API, not dummy data. Live data may differ as UNICEF updates its database.
+- `data/cakupan.csv` summarizes the available indicator, age, unit and year ranges; `data/data_dictionary.csv` describes the integrated fields. Filters are populated from available observations, and newly added indicator codes are read from the dataset metadata.
 - The two target indicators are `PT_F_18-29_SX-V_AGE-18` and `PT_M_18-29_SX-V_AGE-18`. Sex is encoded by the indicator codes; the relevant SEX dimension is `_T`. The main explorer uses `AGE=Y18T29` and total breakdowns of education, wealth, residence and living children.
 - Country/area explorer excludes regional and global aggregate codes; the global story uses the explicitly designated `UNSDG_REGION_GLOBAL` record instead. The snapshot contains 89 national/territorial observations (74 female and 15 male); latest-matched pairs are 14. The official global estimate in that snapshot is 13.658% for the female indicator, reference year 2022.
 - Missing observations are excluded rather than converted to zero. A real numeric zero remains valid.
@@ -49,6 +51,11 @@ style.css                     Blue-white design system and responsiveness
 app.js                        SDMX parser, storytelling, filters, charts and map
 assets/                       Original editorial illustration and cloud assets
 data/unicef-pt-snapshot.json    Real UNICEF fallback data
+data/global_child_violence.json Integrated dashboard data
+data/global_child_violence.csv  CSV copy of the integrated dashboard data
+data/cakupan.csv                Indicator coverage summary
+data/data_dictionary.csv        Integrated data dictionary
+data/BACA_DULU.txt              Notes and interpretation guidance
 data/world-countries.geojson    Natural Earth boundaries
 vendor/                       Chart.js 4.4.7 and Leaflet 1.9.4 (pinned local copies)
 README.md                     Project information

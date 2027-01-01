@@ -1,0 +1,26 @@
+kolom,keterangan
+raw_record,"Urutan mulai 1 pada tabel sumber, gabungan halaman UNODC atau ekstrak PDF"
+country_code,"Kode wilayah, termasuk kode subnasional"
+country_name,Nama wilayah
+year,Tahun observasi atau gelombang survei
+indicator_code,"Kode seri dashboard, termasuk kode lokal per usia dan periode"
+sex,Jenis kelamin setelah standardisasi
+age_group,"Y11 = 11 tahun, Y0T9 = 0–9 tahun inklusif"
+education_level,Pendidikan
+wealth_quintile,Kuintil kekayaan
+residence,Tempat tinggal
+number_chld,Jumlah anak
+value,Nilai observasi sesuai unit
+unit,"PCNT = persen, COUNT = jumlah korban"
+source,Survei atau sumber data
+status,Status asli UNICEF jika tersedia
+note,Catatan atau batasan
+indicator_name,Definisi ringkas indikator
+organization,Penyedia data
+source_url,Tautan resmi
+source_area,Kode wilayah asli
+sex_group,"F perempuan, M laki-laki, _T gabungan"
+area_type,Wilayah negara/teritori atau subnasional
+has_note,Ada catatan
+review_count,Penanda jumlah pecahan. Baris tersebut sudah dikeluarkan
+breakdown,"indicator_total = total pada usia tersebut, subgroup = rincian, age_sex = menurut usia dan jenis kelamin"

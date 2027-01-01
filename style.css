@@ -741,6 +741,31 @@ summary:focus-visible,
   background: #8dbed7;
 }
 
+.indonesia-visual {
+  min-height: 340px;
+  padding-top: 46px;
+}
+
+.indonesia-visual .visual-value {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.indonesia-visual h4 {
+  margin-bottom: 8px;
+  color: #153b57;
+}
+
+.indonesia-visual p {
+  max-width: 430px;
+}
+
+.indonesia-source-link {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 12px;
+}
+
 /* ======================================
    DATA EXPLORER
 ====================================== */
@@ -1617,6 +1642,11 @@ td {
     padding-top: 40px;
   }
 
+  .indonesia-visual {
+    min-height: 260px;
+    padding-top: 28px;
+  }
+
   .explore-intro {
     align-items: flex-start;
     flex-direction: column;
@@ -2278,11 +2308,35 @@ td {
   margin-top: 5px;
 }
 
+.indonesia-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: -6px 0 20px;
+  padding: 15px 20px;
+  background: #f3f8fb;
+}
+
+.indonesia-banner .eyebrow {
+  margin-bottom: 4px;
+}
+
+.indonesia-banner p:not(.eyebrow) {
+  margin: 0;
+  color: #365d75;
+  font-size: 13px;
+}
+
+.indonesia-banner strong {
+  color: #236e9b;
+}
+
 /* Topic Navigation */
 
 .topic-tabs {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 9px;
   margin-bottom: 16px;
 }
@@ -2432,6 +2486,13 @@ td {
 
   .dataset-overview span {
     font-size: 10px;
+  }
+
+  .indonesia-banner {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-top: -8px;
+    padding: 15px;
   }
 
   .topic-tabs {
