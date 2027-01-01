@@ -1,1078 +1,616 @@
-const DATA_URL =
-  "https://sdmx.data.unicef.org/ws/public/sdmxapi/rest/data/UNICEF,PT,1.0/all?format=sdmx-json";
-const WORLD_MAP_URL =
-  "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson";
+
+/* UnSilenced — integrated dashboard using the team's cleaned dataset.
+   Phase 1 hero, pictograms, Chart.js, Leaflet and timeline preserved. */
+"use strict";
+
+const DATA_URL = "data/global_child_violence.json";
+const LOCAL_MAP_URL = "data/world-countries.geojson";
+const WORLD_MAP_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson";
+const FEMALE = "PT_F_18-29_SX-V_AGE-18";
+const MALE = "PT_M_18-29_SX-V_AGE-18";
 
 const INDICATORS = {
-  femaleChildSexualViolence: "PT_F_18-29_SX-V_AGE-18",
-  maleChildSexualViolence: "PT_M_18-29_SX-V_AGE-18",
-  childViolentDiscipline: "PT_CHLD_1-14_PS-PSY-V_CGVR",
-  adolescentPartnerViolence: "PT_F_PS-SX_V_PTNR_12MNTH",
+  [FEMALE]: {topic:"sexual",title:"Sexual violence before 18 — female",description:"Percentage of women aged 18–29 who reported experiencing sexual violence before age 18 (retrospective survey).",unit:"PCNT",source:"UNICEF",cuts:[5,10,20,30]},
+  [MALE]: {topic:"sexual",title:"Sexual violence before 18 — male",description:"Percentage of men aged 18–29 who reported experiencing sexual violence before age 18 (retrospective survey).",unit:"PCNT",source:"UNICEF",cuts:[5,10,20,30]},
+  "PT_CHLD_1-14_PS-PSY-V_CGVR": {topic:"discipline",title:"Violent discipline",description:"Reported percentage of children aged 1–14 experiencing violent discipline by caregivers. Consult survey notes for differences in coverage.",unit:"PCNT",source:"UNICEF",cuts:[20,40,60,80]},
+  "PT_ST_13-15_BUL_30-DYS": {topic:"bullying",title:"Bullying among students",description:"Reported percentage of students aged 13–15 experiencing bullying; the indicator refers to the past 30 days, with survey-specific exceptions in the notes.",unit:"PCNT",source:"UNICEF",cuts:[10,25,40,60]},
+  "HBSC_143": {topic:"cyber",title:"Cyberbullying",description:"Percentage reporting cyberbullying at least once in the preceding few months, by age (11, 13 or 15) and sex.",unit:"PCNT",source:"HBSC",cuts:[5,10,20,30]},
+  "HBSC_57": {topic:"fighting",title:"Physical fighting — at least once",description:"Percentage involved in at least one physical fight during the preceding 12 months, by age and sex.",unit:"PCNT",source:"HBSC",cuts:[10,25,50,75]},
+  "HBSC_29": {topic:"fighting",title:"Physical fighting — at least three times",description:"Percentage involved in at least three physical fights during the preceding 12 months; this group overlaps the at-least-once indicator.",unit:"PCNT",source:"HBSC",cuts:[5,10,20,30]},
+  "UNODC_HOM_15_17": {topic:"fatal",title:"Recorded victims of intentional homicide",description:"Recorded number of victims aged 15–17, by sex and reporting year. Absolute counts are not population-adjusted rates or survey percentages.",unit:"COUNT",source:"UNODC",cuts:[]}
 };
-
-const MAP_INDICATORS = {
-  femaleChildSexualViolence: {
-    indicator: INDICATORS.femaleChildSexualViolence,
-    label: "Kekerasan seksual sebelum usia 18",
-    rankingTitle: "Kekerasan seksual sebelum usia 18",
-    description:
-      "Persentase perempuan usia 18–29 tahun yang melaporkan kekerasan seksual sebelum usia 18.",
-  },
-  childViolentDiscipline: {
-    indicator: INDICATORS.childViolentDiscipline,
-    label: "Disiplin keras",
-    rankingTitle: "Disiplin keras terhadap anak",
-    description:
-      "Persentase anak usia 1–14 tahun yang mengalami disiplin keras menurut hasil survei.",
-  },
-  adolescentPartnerViolence: {
-    indicator: INDICATORS.adolescentPartnerViolence,
-    label: "Kekerasan oleh pasangan",
-    rankingTitle: "Kekerasan oleh pasangan",
-    description:
-      "Persentase anak perempuan usia 15–19 tahun yang mengalami kekerasan oleh pasangan dalam 12 bulan terakhir.",
-  },
-};
-
-const INDICATOR_AGES = {
-  [INDICATORS.femaleChildSexualViolence]: "Y18T29",
-  [INDICATORS.maleChildSexualViolence]: "Y18T29",
-  [INDICATORS.childViolentDiscipline]: "Y1T14",
-  [INDICATORS.adolescentPartnerViolence]: "Y15T19",
-};
-
-const PALETTE = {
-  teal: "#688a98",
-  tealLight: "rgba(104, 138, 152, 0.16)",
-  navy: "#233853",
-  orange: "#ed7a2b",
-  orangeLight: "rgba(237, 122, 43, 0.15)",
-  grid: "#e1e7e9",
-  muted: "#718087",
-};
-
-const yearFilter = document.querySelector("#year-filter");
-const refreshButton = document.querySelector("#refresh-button");
-const statusMessage = document.querySelector("#status-message");
-const apiConnectionBadge = document.querySelector(".api-chip");
-const apiConnectionLabel = document.querySelector("#api-connection-label");
-const timelineSlider = document.querySelector("#timeline-slider");
-const timelinePlay = document.querySelector("#timeline-play");
-const mapStatus = document.querySelector("#map-status");
-const mapElement = document.querySelector("#world-map");
-const countryPeopleGrid = document.querySelector("#country-people-grid");
-const charts = new Map();
-let records = [];
-let map;
-let worldLayer;
-let featureLayers = new Map();
-let rowsByArea = new Map();
-let activeMapIndicator = "femaleChildSexualViolence";
-let selectedAreaCode = null;
-let hoveredAreaCode = null;
-let timelineYears = [];
-let playbackTimer = null;
-
-const CHART_CANVAS_IDS = [
-  "girls-chart",
-  "sex-comparison-chart",
-  "discipline-trend-chart",
-  "partner-violence-chart",
-  "discipline-sex-chart",
+const TOPIC_GROUPS = [
+  ["sexual","Sexual violence","UNICEF",FEMALE],
+  ["discipline","Violent discipline","UNICEF","PT_CHLD_1-14_PS-PSY-V_CGVR"],
+  ["bullying","Bullying","UNICEF","PT_ST_13-15_BUL_30-DYS"],
+  ["cyber","Cyberbullying","HBSC","HBSC_143"],
+  ["fighting","Physical fighting","HBSC","HBSC_57"],
+  ["fatal","Fatal violence","UNODC","UNODC_HOM_15_17"]
 ];
+const SOURCES = {
+  UNICEF:"https://data.unicef.org/",
+  HBSC:"https://gateway.euro.who.int/en/datasets/hbsc/",
+  UNODC:"https://data.unodc.org/datareport/hom-victim"
+};
+const AGE_LABELS = {Y1T14:"1–14 years",Y11:"11 years",Y13:"13 years",Y15:"15 years",Y13T15:"13–15 years",Y15T17:"15–17 years",Y18T29:"18–29 years (retrospective)"};
+const SEX_LABELS = {_T:"All sexes",F:"Female",M:"Male"};
+const WEALTH_LABELS = {Q1:"Wealth: quintile 1",Q2:"Wealth: quintile 2",Q3:"Wealth: quintile 3",Q4:"Wealth: quintile 4",Q5:"Wealth: quintile 5",B20:"Wealth group B20",M40:"Wealth group M40",R40:"Wealth group R40",B40:"Wealth group B40",R60:"Wealth group R60"};
+const PALETTE = {blue:"#397fa9",deep:"#236b98",light:"#92bed5",grid:"#e3edf3",muted:"#45677d",navy:"#153b57"};
+const MAP_COLORS = ["#c6e5f4","#91c8e3","#529fc6","#2677a4","#174a75"];
+const $ = id => document.getElementById(id);
+const text = (id, value) => {const el=$(id); if(el) el.textContent=String(value);};
+const indicatorFilter=$("indicator-filter"), ageFilter=$("age-filter"), sexFilter=$("sex-filter"), scopeFilter=$("scope-filter"), breakdownFilter=$("breakdown-filter");
+const yearFilter=$("year-filter"), countryFilter=$("country-filter"), timelineSlider=$("timeline-slider"), timelinePlay=$("timeline-play"), refreshButton=$("refresh-button");
+const apiChip=document.querySelector(".api-chip");
+const REDUCED_MOTION=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const charts=new Map();
+const CHART_CANVAS_IDS=["girls-chart","sex-comparison-chart","coverage-chart"];
+let rawRecords=[], records=[], currentRows=[], rowsByArea=new Map(), map=null, worldLayer=null, featureLayers=new Map();
+let selectedAreaCode=null, hoveredAreaCode=null, timelineYears=[], playbackTimer=null, activeStoryStep=0, storyExamples=[];
+let loading=false,mapLoading=false;
 
-function readValue(dimension, index) {
-  const value = dimension?.values?.[index];
-  if (!value) {
-    throw new Error(`Respons API tidak memiliki nilai dimensi ${dimension?.id ?? "unknown"}.`);
+// ---------- Educational carousel ----------
+const TOPICS = [
+  {title:"Sexual violence",desc:"Safety, bodily autonomy and the right to be heard.",position:"0% 0%"},
+  {title:"Violent discipline",desc:"Every child deserves non-violent care.",position:"50% 0%"},
+  {title:"Bullying and cyberbullying",desc:"Safety at school and in digital spaces.",position:"100% 0%"},
+  {title:"Physical fighting",desc:"Understanding conflict among young people.",position:"0% 100%"},
+  {title:"Fatal violence",desc:"Every child's life matters.",position:"50% 100%"}
+];
+let activeTopic=0;
+function renderCarousel(){
+  const track=$("hero-cards"), dots=$("carousel-dots");
+  track.replaceChildren();
+  for(const offset of [-2,-1,0,1,2]){
+    const i=(activeTopic+offset+TOPICS.length)%TOPICS.length,t=TOPICS[i];
+    const card=document.createElement("button");card.type="button";card.className="topic-card";card.dataset.offset=String(offset);
+    card.setAttribute("aria-label",t.title+", "+t.desc);card.setAttribute("aria-pressed",String(offset===0));
+    const art=document.createElement("span");art.className="topic-art";art.style.setProperty("--position",t.position);art.setAttribute("aria-hidden","true");
+    const copy=document.createElement("span");copy.className="topic-copy";
+    const title=document.createElement("strong");title.textContent=t.title;const desc=document.createElement("small");desc.textContent=t.desc;copy.append(title,desc);
+    card.append(art,copy);card.addEventListener("click",()=>{activeTopic=i;renderCarousel();track.querySelector('[data-offset="0"]')?.focus({preventScroll:true});});track.append(card);
   }
-  return value;
+  dots.replaceChildren();
+  TOPICS.forEach((topic,i)=>{
+    const btn=document.createElement("button");btn.type="button";btn.className="carousel-dot";
+    btn.setAttribute("aria-label","Show "+topic.title);btn.setAttribute("aria-current",String(i===activeTopic));
+    btn.addEventListener("click",()=>{activeTopic=i;renderCarousel();dots.children[i]?.focus({preventScroll:true});});dots.append(btn);
+  });
+}
+function moveTopic(delta){activeTopic=(activeTopic+delta+TOPICS.length)%TOPICS.length;renderCarousel();}
+function setupCarousel() {
+  renderCarousel();
+  $("carousel-prev").addEventListener("click", () => moveTopic(-1));
+  $("carousel-next").addEventListener("click", () => moveTopic(1));
+
+  const track = $("hero-cards");
+  let start = null;
+  let suppressClickUntil = 0;
+
+  track.addEventListener("pointerdown", e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    start = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+
+  window.addEventListener("pointermove", e => {
+    if (!start || e.pointerId !== start.id) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    track.classList.toggle("is-dragging",
+      Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy));
+  });
+
+  function finishDrag(e, cancelled = false) {
+    if (!start || e.pointerId !== start.id) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    start = null;
+    track.classList.remove("is-dragging");
+
+    if (!cancelled && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      suppressClickUntil = Date.now() + 350;
+      moveTopic(dx < 0 ? 1 : -1);
+    }
+  }
+
+  window.addEventListener("pointerup", e => finishDrag(e));
+  window.addEventListener("pointercancel", e => finishDrag(e, true));
+  track.addEventListener("click", e => {
+    if (Date.now() < suppressClickUntil && e.detail !== 0) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+
+  track.addEventListener("keydown", e => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    moveTopic(e.key === "ArrowLeft" ? -1 : 1);
+    track.querySelector('[data-offset="0"]')?.focus({ preventScroll: true });
+  });
 }
 
-function parseObservations(payload) {
-  const data = payload?.data;
-  const dataset = data?.dataSets?.[0];
-  const seriesDimensions = data?.structure?.dimensions?.series;
-  const timeDimension = data?.structure?.dimensions?.observation?.find(
-    (dimension) => dimension.id === "TIME_PERIOD",
-  );
-
-  if (!dataset?.series || !Array.isArray(seriesDimensions) || !timeDimension?.values) {
-    throw new Error("Struktur respons UNICEF berubah atau tidak sesuai format SDMX yang diharapkan.");
+function setupReadingProgress() {
+  const bar = document.querySelector(".reading-progress span");
+  if (!bar) return;
+  function update() {
+    const page = document.documentElement;
+    const max = page.scrollHeight - page.clientHeight;
+    const progress = max > 0 ? Math.max(0, Math.min(1, window.scrollY / max)) : 0;
+    bar.style.transform = "scaleX(" + progress + ")";
   }
+  window.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+  if ("ResizeObserver" in window) new ResizeObserver(update).observe(document.body);
+  update();
+}
 
-  const dimensionIndexes = Object.fromEntries(
-    seriesDimensions.map((dimension, index) => [dimension.id, index]),
-  );
-  const requiredDimensions = ["REF_AREA", "INDICATOR", "SEX", "AGE", "EDUCATION_LEVEL", "WEALTH_QUINTILE", "RESIDENCE", "NUMBER_CHLD"];
-
-  for (const dimensionId of requiredDimensions) {
-    if (!Number.isInteger(dimensionIndexes[dimensionId])) {
-      throw new Error(`Dimensi ${dimensionId} tidak ditemukan pada respons API UNICEF.`);
-    }
+// ---------- Cleaned data adapter / dependent filters ----------
+function breakdownKey(row) {
+  const vals=[row.education_level,row.wealth_quintile,row.residence,row.number_chld];
+  if(vals.every(v=>v==="_T"||v==="NA"||v==null||v==="")) return "all";
+  return JSON.stringify(vals);
+}
+function breakdownLabel(key) {
+  if(key==="all") return "All backgrounds";
+  const [education,wealth,residence,children]=JSON.parse(key);
+  return [
+    education&&education!=="_T"&&education!=="NA"?"Education: "+education:"",
+    wealth&&wealth!=="_T"&&wealth!=="NA"?(WEALTH_LABELS[wealth]||"Wealth: "+wealth):"",
+    residence&&residence!=="_T"&&residence!=="NA"?(residence==="R"?"Rural":residence==="U"?"Urban":"Residence: "+residence):"",
+    children&&children!=="_T"&&children!=="NA"?"Number of children: "+children:""
+  ].filter(Boolean).join(" · ");
+}
+function parseIntegrated(payload) {
+  if(!Array.isArray(payload)) throw Error("Expected integrated JSON array");
+  const result=[], seen=new Set();
+  for(const r of payload) {
+    const config=INDICATORS[r.indicator_code];
+    if(!config || r.review_count===true || String(r.review_count).toLowerCase()==="true") continue;
+    if(r.unit!==config.unit || typeof r.value!=="number" || !Number.isFinite(r.value) || r.value<0 || !Number.isInteger(r.year)) continue;
+    if(r.unit==="PCNT"&&r.value>100 || r.unit==="COUNT"&&!Number.isInteger(r.value)) continue;
+    if(!r.country_code||!r.country_name||!AGE_LABELS[r.age_group]||!SEX_LABELS[r.sex_group]||!["country_or_territory","subnational"].includes(r.area_type)) continue;
+    const breakdown=breakdownKey(r);
+    const key=JSON.stringify([r.indicator_code,r.country_code,r.year,r.age_group,r.sex_group,r.area_type,breakdown]);
+    if(seen.has(key)) throw Error("Duplicate observation key: "+key);
+    seen.add(key);
+    result.push({...r,breakdownKey:breakdown});
   }
-
-  const relevantIndicators = new Set(Object.values(INDICATORS));
-  const result = [];
-
-  for (const [seriesKey, series] of Object.entries(dataset.series)) {
-    const indexes = seriesKey.split(":").map(Number);
-    if (indexes.length !== seriesDimensions.length || indexes.some((index) => !Number.isInteger(index))) {
-      throw new Error("Respons API berisi kunci seri SDMX yang tidak valid.");
-    }
-
-    const getDimensionValue = (id) =>
-      readValue(seriesDimensions[dimensionIndexes[id]], indexes[dimensionIndexes[id]]);
-    const indicator = getDimensionValue("INDICATOR");
-    if (!relevantIndicators.has(indicator.id)) {
-      continue;
-    }
-
-    const area = getDimensionValue("REF_AREA");
-    const dimensionValues = Object.fromEntries(
-      requiredDimensions.map((id) => [id, getDimensionValue(id).id]),
-    );
-
-    for (const [timeIndex, observation] of Object.entries(series.observations ?? {})) {
-      const period = readValue(timeDimension, Number(timeIndex));
-      const value = Number(observation?.[0]);
-      if (!Number.isFinite(value)) {
-        continue;
-      }
-
-      result.push({
-        areaCode: area.id,
-        areaName: area.name || area.id,
-        indicator: indicator.id,
-        indicatorName: indicator.name || indicator.id,
-        ...dimensionValues,
-        year: Number(period.id),
-        value,
-      });
-    }
-  }
-
-  if (result.length === 0) {
-    throw new Error("Tidak ditemukan observasi yang sesuai untuk indikator dashboard.");
-  }
+  if(!result.length) throw Error("No valid cleaned observations");
   return result;
 }
-
-function isCountry(row) {
-  return /^[A-Z]{3}$/.test(row.areaCode);
+const unique = xs => [...new Set(xs)];
+const getMetric = () => INDICATORS[indicatorFilter.value]||INDICATORS[FEMALE];
+const isCount = () => getMetric().unit==="COUNT";
+const getSelectedYear = () => yearFilter.value==="latest"?null:Number(yearFilter.value);
+const getScope = () => scopeFilter.value;
+const byArea = (a,b) => a.country_name.localeCompare(b.country_name);
+const number = v => Number.isFinite(v)?new Intl.NumberFormat("en",{maximumFractionDigits:2}).format(v):"—";
+const formatPercent = v => Number.isFinite(v)?number(v)+"%":"—";
+const formatCount = v => Number.isFinite(v)?new Intl.NumberFormat("en",{maximumFractionDigits:0}).format(v):"—";
+const formatValue = (v,unit=getMetric().unit) => unit==="COUNT"?formatCount(v):formatPercent(v);
+function setOptions(select, options, preferred, fallback) {
+  const previous=preferred??select.value;
+  select.replaceChildren(...options.map(([id,label])=>new Option(label,id)));
+  if(options.some(x=>x[0]===previous)) select.value=previous;
+  else if(options.some(x=>x[0]===fallback)) select.value=fallback;
+  select.disabled=options.length<=1;
 }
-
-function isTotalBreakdown(row) {
-  return (
-    row.AGE === INDICATOR_AGES[row.indicator] &&
-    row.EDUCATION_LEVEL === "_T" &&
-    row.WEALTH_QUINTILE === "_T" &&
-    row.RESIDENCE === "_T" &&
-    row.NUMBER_CHLD === "_T"
-  );
+function baseRows() {return records.filter(r=>r.indicator_code===indicatorFilter.value);}
+function scopedRows() {return baseRows().filter(r=>r.area_type===getScope());}
+function filterRows({includeSex=true,includeYear=false}={}) {
+  return scopedRows().filter(r=>r.age_group===ageFilter.value&&(!includeSex||r.sex_group===sexFilter.value)&&r.breakdownKey===breakdownFilter.value&&(!includeYear||getSelectedYear()===null||r.year===getSelectedYear()));
 }
-
-function getSelectedYear() {
-  return yearFilter.value === "latest" ? null : Number(yearFilter.value);
+function updateFilterOptions(reset=false) {
+  const group=baseRows();
+  const scopes=unique(group.map(r=>r.area_type)).sort();
+  setOptions(scopeFilter,scopes.map(v=>[v,v==="subnational"?"Subnational areas":"Countries / territories"]),reset?"country_or_territory":null,"country_or_territory");
+  const scoped=scopedRows();
+  const ages=unique(scoped.map(r=>r.age_group)).sort((a,b)=>Number(a.match(/\d+/)[0])-Number(b.match(/\d+/)[0]));
+  setOptions(ageFilter,ages.map(v=>[v,AGE_LABELS[v]]),reset?"Y13":null,"Y13");
+  const ageRows=scoped.filter(r=>r.age_group===ageFilter.value);
+  const sexes=["_T","F","M"].filter(v=>ageRows.some(r=>r.sex_group===v));
+  setOptions(sexFilter,sexes.map(v=>[v,SEX_LABELS[v]]),reset?"_T":null,"_T");
+  const sexRows=ageRows.filter(r=>r.sex_group===sexFilter.value);
+  const breakdowns=unique(sexRows.map(r=>r.breakdownKey)).sort((a,b)=>a==="all"?-1:b==="all"?1:breakdownLabel(a).localeCompare(breakdownLabel(b)));
+  setOptions(breakdownFilter,breakdowns.map(v=>[v,breakdownLabel(v)]),reset?"all":null,"all");
+  populateYearFilter(reset);
+  updateTopicTabs();
 }
-
-function getCountryRows(indicator, selectedYear, sex = "_T") {
-  const eligible = records.filter(
-    (row) =>
-      row.indicator === indicator &&
-      row.SEX === sex &&
-      isCountry(row) &&
-      isTotalBreakdown(row) &&
-      (selectedYear === null || row.year === selectedYear),
-  );
-
-  if (selectedYear !== null) {
-    return eligible;
+function getAreaRows(rows,year) {
+  const latest=new Map();
+  for(const r of rows) {
+    if(year!==null&&r.year!==year) continue;
+    const previous=latest.get(r.country_code);
+    if(!previous||r.year>previous.year) latest.set(r.country_code,r);
   }
-
-  const latestByArea = new Map();
-  for (const row of eligible) {
-    const previous = latestByArea.get(row.areaCode);
-    if (!previous || row.year > previous.year) {
-      latestByArea.set(row.areaCode, row);
-    }
-  }
-  return [...latestByArea.values()];
+  return [...latest.values()];
 }
-
-function groupByAreaAndYear(indicator, selectedYear, sex) {
-  const groups = new Map();
-  for (const row of records) {
-    if (
-      row.indicator !== indicator ||
-      row.SEX !== sex ||
-      !isCountry(row) ||
-      !isTotalBreakdown(row) ||
-      (selectedYear !== null && row.year !== selectedYear)
-    ) {
-      continue;
-    }
-    const byYear = groups.get(row.areaCode) ?? new Map();
-    byYear.set(row.year, row);
-    groups.set(row.areaCode, byYear);
-  }
-  return groups;
+function yearSpan(rows) {
+  if(!rows.length) return "—";
+  const min=Math.min(...rows.map(r=>r.year)),max=Math.max(...rows.map(r=>r.year));
+  return min===max?String(min):min+"–"+max;
 }
-
-function getPairedRows(firstIndicator, secondIndicator, selectedYear, firstSex = "_T", secondSex = firstSex) {
-  const first = groupByAreaAndYear(firstIndicator, selectedYear, firstSex);
-  const second = groupByAreaAndYear(secondIndicator, selectedYear, secondSex);
-  const pairs = [];
-
-  for (const [areaCode, firstByYear] of first) {
-    const secondByYear = second.get(areaCode);
-    if (!secondByYear) {
-      continue;
+function setupIndicatorOptions() {
+  indicatorFilter.replaceChildren();
+  for(const [_,label,__,first] of TOPIC_GROUPS) {
+    const group=document.createElement("optgroup");
+    group.label=label;
+    for(const [code,config] of Object.entries(INDICATORS)) {
+      if(config.topic===INDICATORS[first].topic) group.append(new Option(config.title,code));
     }
-    const sharedYears = [...firstByYear.keys()]
-      .filter((year) => secondByYear.has(year))
-      .sort((a, b) => b - a);
-    if (sharedYears.length === 0) {
-      continue;
-    }
-
-    const year = sharedYears[0];
-    pairs.push({
-      areaCode,
-      areaName: firstByYear.get(year).areaName,
-      year,
-      first: firstByYear.get(year).value,
-      second: secondByYear.get(year).value,
+    indicatorFilter.append(group);
+  }
+  indicatorFilter.value=FEMALE; indicatorFilter.disabled=false;
+  const tabs=$("topic-tabs");
+  tabs.replaceChildren();
+  for(const [topic,label,source,code] of TOPIC_GROUPS) {
+    const button=document.createElement("button");
+    button.type="button";button.className="topic-tab";button.dataset.topic=topic;
+    const strong=document.createElement("strong"),small=document.createElement("small");
+    strong.textContent=label;small.textContent=source;button.append(strong,small);
+    button.addEventListener("click",()=>{
+      if(getMetric().topic===topic) return;
+      indicatorFilter.value=code;onFilterChange(true);
     });
+    tabs.append(button);
   }
+}
+function updateTopicTabs() {
+  document.querySelectorAll(".topic-tab").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.topic===getMetric().topic)));
+}
+
+function createPeopleGrid(svg,prefix){
+  const ns="http://www.w3.org/2000/svg",make=(tag,attrs)=>{const el=document.createElementNS(ns,tag);for(const [key,val] of Object.entries(attrs))el.setAttribute(key,val);return el;};
+  const defs=make("defs",{});svg.append(defs);
+  const shape=(css)=>{const g=make("g",{class:css});g.append(make("circle",{cx:10,cy:4.4,r:3.4}),make("path",{d:"M5.5 10 Q10 7.4 14.5 10 L16.1 15.4 L13.9 16.2 L12.9 14.8 L12.9 21 L10.8 21 L10.1 16.6 L9.3 21 L7.2 21 L7.2 14.8 L6.1 16.2 L3.9 15.4 Z"}));return g;};
+  for(let i=0;i<100;i++){
+    const person=make("g",{transform:"translate("+((i%10)*20)+" "+(Math.floor(i/10)*22)+")"});
+    const clip=make("clipPath",{id:prefix+"-clip-"+i});const rect=make("rect",{x:0,y:0,width:0,height:22});rect.dataset.personIndex=String(i);clip.append(rect);defs.append(clip);
+    const base=shape("person-base"),fill=shape("person-fill");fill.setAttribute("clip-path","url(#"+prefix+"-clip-"+i+")");person.append(base,fill);svg.append(person);
+  }
+}
+function updatePeople(svg,value,label){
+  const valid=Number.isFinite(value);const p=valid?Math.max(0,Math.min(100,value)):0;
+  for(const rect of svg.querySelectorAll("[data-person-index]")){
+    const fraction=Math.max(0,Math.min(1,p-Number(rect.dataset.personIndex)));rect.setAttribute("width",String(20*fraction));
+  }
+  svg.setAttribute("aria-label",valid?formatPercent(p)+" proportional illustration. "+label+" Each person represents one percentage point.":"No observation available.");
+}
+function selectStoryData() {
+  const sexual=records.filter(r=>[FEMALE,MALE].includes(r.indicator_code)&&r.area_type==="country_or_territory"&&r.breakdownKey==="all");
+  const georgia=sexual.find(r=>r.indicator_code===FEMALE&&r.country_code==="GEO"&&r.year===2022);
+  const kenyaMale=sexual.find(r=>r.indicator_code===MALE&&r.country_code==="KEN"&&r.year===2022);
+  const kenyaFemale=sexual.find(r=>r.indicator_code===FEMALE&&r.country_code==="KEN"&&r.year===2022);
+  storyExamples=[georgia,kenyaMale];
+  text("global-number",formatPercent(georgia?.value));
+  text("global-description",georgia?"In Georgia's 2022 survey, this share of women aged 18–29 reported sexual violence before age 18.":"The example observation is unavailable.");
+  text("global-context",georgia?georgia.source+". This is a country survey estimate, not a global estimate.":"");
+  text("country-story-number",formatPercent(kenyaMale?.value));
+  text("country-story-description",kenyaMale?"In Kenya's 2022 survey, this share of men aged 18–29 reported sexual violence before age 18."+(kenyaFemale?" The corresponding female observation was "+formatPercent(kenyaFemale.value)+".":""):"The example observation is unavailable.");
+  text("country-story-context",kenyaMale?[kenyaMale.source,kenyaMale.note].filter(Boolean).join(" · "):"");
+  const female=unique(sexual.filter(r=>r.indicator_code===FEMALE).map(r=>r.country_code)).length;
+  const male=unique(sexual.filter(r=>r.indicator_code===MALE).map(r=>r.country_code)).length;
+  text("coverage-female",formatCount(female));text("coverage-male",formatCount(male));
+  const max=Math.max(1,female,male);
+  $("coverage-female-bar").style.width=(female/max*100)+"%";$("coverage-male-bar").style.width=(male/max*100)+"%";
+  renderStoryStep(activeStoryStep);
+}
+function renderStoryStep(index) {
+  activeStoryStep=Math.max(0,Math.min(2,index));
+  const coverage=activeStoryStep===2;
+  document.querySelectorAll("[data-story-step]").forEach(el=>el.classList.toggle("is-active",Number(el.dataset.storyStep)===activeStoryStep));
+  document.querySelectorAll(".story-progress i").forEach((el,i)=>el.classList.toggle("is-active",i===activeStoryStep));
+  $("story-prev").disabled=activeStoryStep===0;$("story-next").disabled=coverage;
+  $("story-pictogram-wrap").hidden=coverage;$("story-coverage").hidden=!coverage;
+  if(coverage) {
+    text("story-visual-label","The data gap");text("story-visual-title","Areas with available observations");text("story-visual-source","UNICEF · integrated cleaned dataset");return;
+  }
+  const r=storyExamples[activeStoryStep];
+  text("story-visual-label",r?r.country_name+" · "+r.year:activeStoryStep===0?"Georgia · 2022":"Kenya · 2022");
+  text("story-visual-title","Before age 18 · "+(activeStoryStep===0?"female":"male"));
+  text("story-visual-value",formatPercent(r?.value));
+  text("story-visual-source",r?"UNICEF · "+r.source:"UNICEF · awaiting cleaned data");
+  updatePeople($("story-people-grid"),r?.value,r?.country_name??"");
+}
+function setupStory(){
+  createPeopleGrid($("story-people-grid"),"story");createPeopleGrid($("country-people-grid"),"country");renderStoryStep(0);
+  $("story-prev").addEventListener("click",()=>navigateStory(activeStoryStep-1));
+  $("story-next").addEventListener("click",()=>navigateStory(activeStoryStep+1));
+  if("IntersectionObserver" in window){
+    const observer=new IntersectionObserver(entries=>{
+      const visible=entries.filter(e=>e.isIntersecting).sort((a,b)=>Math.abs(a.boundingClientRect.top-window.innerHeight*.33)-Math.abs(b.boundingClientRect.top-window.innerHeight*.33));
+      if(visible.length)renderStoryStep(Number(visible[0].target.dataset.storyStep));
+    },{rootMargin:"-18% 0px -50% 0px",threshold:0});
+    document.querySelectorAll("[data-story-step]").forEach(el=>observer.observe(el));
+  }
+}
+function navigateStory(index){
+  renderStoryStep(index);
+  if(window.matchMedia("(min-width: 761px)").matches)document.querySelector('[data-story-step="'+activeStoryStep+'"]')?.scrollIntoView({behavior:REDUCED_MOTION?"instant":"smooth",block:"center"});
+}
+
+function chartBaseOptions(){
+  return {responsive:true,maintainAspectRatio:false,animation:REDUCED_MOTION?false:{duration:450},interaction:{mode:"nearest",intersect:false},plugins:{
+    legend:{labels:{color:PALETTE.muted,usePointStyle:true,boxWidth:9,font:{family:"Inter, Arial",size:11}}},
+    tooltip:{backgroundColor:PALETTE.navy,padding:12,titleFont:{family:"Inter, Arial",weight:"600"},bodyFont:{family:"Inter, Arial"},displayColors:true}
+  }};
+}
+function labelsAxis(){return {grid:{display:false},ticks:{color:PALETTE.muted,autoSkip:false,font:{size:11}}};}
+function clearChart(id,message){
+  charts.get(id)?.destroy();charts.delete(id);
+  const canvas=$(id),empty=canvas.parentElement.querySelector(".chart-empty");canvas.hidden=Boolean(message);empty.hidden=!message;empty.textContent=message??"";
+}
+function mountChart(id,config){
+  if(typeof Chart==="undefined"){clearChart(id,"Chart.js could not load. Data are still available in the table.");return;}
+  clearChart(id,null);charts.set(id,new Chart($(id),config));
+}
+// ---------- Chart.js: units, matching strata and coverage ----------
+function valueAxis() {
+  return {beginAtZero:true,...(isCount()?{}:{max:100}),grid:{color:PALETTE.grid},ticks:{color:PALETTE.muted,callback:v=>isCount()?formatCount(Number(v)):v+"%",...(isCount()?{precision:0}:{})}};
+}
+function drawCountryRanking() {
+  const id="girls-chart",base=chartBaseOptions();
+  clearChart(id,null);
+  if(isCount()) {
+    const series=filterRows().filter(r=>r.country_code===selectedAreaCode).sort((a,b)=>a.year-b.year);
+    const area=series[0]?.country_name;
+    text("map-ranking-title",area?"Recorded victims · "+area:"Recorded victims by year");
+    text("rank-subtitle","Absolute recorded counts for the selected area, age and sex. No population-adjusted rate is provided.");
+    if(!series.length){clearChart(id,"Choose an area to view its available annual counts.");return;}
+    mountChart(id,{type:"bar",data:{labels:series.map(r=>String(r.year)),datasets:[{label:"Recorded victims",data:series.map(r=>r.value),backgroundColor:series.map(r=>r.year===getSelectedYear()?PALETTE.navy:PALETTE.blue),borderRadius:5}]},options:{...base,plugins:{...base.plugins,legend:{display:false},tooltip:{...base.plugins.tooltip,callbacks:{label:c=>formatCount(c.parsed.y)+" recorded victims"}}},scales:{x:{grid:{display:false}},y:valueAxis()}}});
+    return;
+  }
+  text("map-ranking-title","Observed percentages by area");
+  const sorted=[...currentRows].sort((a,b)=>b.value-a.value).slice(0,10);
+  text("rank-subtitle","Showing "+sorted.length+" of "+currentRows.length+" area observations by reported value. Not a safety ranking; latest mode can mix years.");
+  if(!sorted.length){clearChart(id,"No observations for this selection.");return;}
+  mountChart(id,{type:"bar",data:{labels:sorted.map(r=>r.country_name),datasets:[{label:getMetric().title,data:sorted.map(r=>r.value),backgroundColor:PALETTE.blue,borderRadius:5,maxBarThickness:20}]},options:{...base,indexAxis:"y",plugins:{...base.plugins,legend:{display:false},tooltip:{...base.plugins.tooltip,callbacks:{label:c=>formatPercent(c.parsed.x)+" · "+sorted[c.dataIndex].year,afterLabel:c=>sorted[c.dataIndex].source||""}}},scales:{x:valueAxis(),y:labelsAxis()},onClick:(_,items)=>{if(items.length)chooseCountry(sorted[items[0].index].country_code,true);}}});
+}
+function pairedRows() {
+  const config=getMetric(), code=indicatorFilter.value;
+  const combined=records.filter(r=>(config.topic==="sexual"?[FEMALE,MALE].includes(r.indicator_code):r.indicator_code===code)&&r.area_type===getScope()&&r.age_group===ageFilter.value&&r.breakdownKey===breakdownFilter.value&&["F","M"].includes(r.sex_group)&&(getSelectedYear()===null||r.year===getSelectedYear())&&(!isCount()||r.country_code===selectedAreaCode));
+  const groups=new Map();
+  for(const r of combined) {
+    const key=JSON.stringify([r.country_code,r.year]);const g=groups.get(key)||{};g[r.sex_group]=r;groups.set(key,g);
+  }
+  let pairs=[...groups.values()].filter(g=>g.F&&g.M&&g.F.unit===g.M.unit);
+  if(!isCount()) {
+    const latest=new Map();
+    for(const p of pairs) if(!latest.has(p.F.country_code)||latest.get(p.F.country_code).F.year<p.F.year) latest.set(p.F.country_code,p);
+    pairs=[...latest.values()].sort((a,b)=>byArea(a.F,b.F));
+  } else pairs.sort((a,b)=>a.F.year-b.F.year);
   return pairs;
 }
-
-function isEmptyBreakdown(row) {
-  return row.SEX === "_T" && isTotalBreakdown(row);
+function drawSexComparison() {
+  const id="sex-comparison-chart",base=chartBaseOptions(),all=pairedRows(),pairs=all.slice(0,10);
+  text("pair-title",isCount()?"Female and male counts · selected area":"Female and male observations");
+  text("pair-subtitle",pairs.length?"Showing "+pairs.length+" of "+all.length+" available matched area/year pairs. Same age, unit and population breakdown; source definitions can vary.":"No female and male observations match the selected area, year and population breakdown.");
+  $(id).parentElement.style.height=Math.max(290,pairs.length*35+65)+"px";
+  if(!pairs.length){clearChart(id,"No matched female and male observations. Try another year or breakdown.");return;}
+  mountChart(id,{type:"bar",data:{labels:pairs.map(p=>isCount()?String(p.F.year):p.F.country_name+" ("+p.F.year+")"),datasets:[{label:"Female",data:pairs.map(p=>p.F.value),backgroundColor:PALETTE.deep,borderRadius:4,maxBarThickness:13},{label:"Male",data:pairs.map(p=>p.M.value),backgroundColor:PALETTE.light,borderRadius:4,maxBarThickness:13}]},options:{...base,indexAxis:"y",interaction:{mode:"index",intersect:false},plugins:{...base.plugins,tooltip:{...base.plugins.tooltip,callbacks:{label:c=>c.dataset.label+": "+formatValue(c.parsed.x)}}},scales:{x:valueAxis(),y:labelsAxis()}}});
 }
-
-function getDisciplineTrend(selectedYear) {
-  const byYearAndArea = new Map();
-  for (const row of records) {
-    if (
-      row.indicator !== INDICATORS.childViolentDiscipline ||
-      !isCountry(row) ||
-      !isEmptyBreakdown(row) ||
-      (selectedYear !== null && row.year > selectedYear)
-    ) {
-      continue;
-    }
-    const areas = byYearAndArea.get(row.year) ?? new Map();
-    areas.set(row.areaCode, row.value);
-    byYearAndArea.set(row.year, areas);
-  }
-
-  return [...byYearAndArea.entries()]
-    .map(([year, areas]) => {
-      const values = [...areas.values()];
-      return {
-        year,
-        value: values.reduce((sum, value) => sum + value, 0) / values.length,
-        countryCount: values.length,
-      };
-    })
-    .sort((a, b) => a.year - b.year);
+function drawCoverage() {
+  const id="coverage-chart",rows=filterRows(),base=chartBaseOptions();
+  text("coverage-subtitle","Areas with data by year for the selected indicator, age, sex, geographic level and breakdown (all available years). Not a trend in violence.");
+  if(!rows.length){clearChart(id,"Data coverage is unavailable.");return;}
+  const start=Math.min(...rows.map(r=>r.year)),end=Math.max(...rows.map(r=>r.year));
+  const years=Array.from({length:end-start+1},(_,i)=>start+i);
+  mountChart(id,{type:"line",data:{labels:years.map(String),datasets:[{label:"Areas with observations",data:years.map(y=>unique(rows.filter(r=>r.year===y).map(r=>r.country_code)).length),borderColor:PALETTE.deep,backgroundColor:PALETTE.light,pointRadius:3,borderWidth:2,tension:0}]},options:{...base,plugins:{...base.plugins,tooltip:{...base.plugins.tooltip,callbacks:{label:c=>formatCount(c.parsed.y)+" reporting areas"}}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:10}},y:{beginAtZero:true,grid:{color:PALETTE.grid},ticks:{precision:0}}}}});
 }
-
-function formatPercent(value) {
-  return `${new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(value)}%`;
+async function fetchJson(url,timeout=8000){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
+  try{const response=await fetch(url,{signal:controller.signal});if(!response.ok)throw new Error("HTTP "+response.status);return await response.json();}finally{clearTimeout(timer);}
 }
-
-function countryTooltip(context) {
-  const row = context.raw;
-  return `${row.areaName} (${row.year}): ${formatPercent(row.value)}`;
+// ---------- Map: percentage indicators and country/territory rows only ----------
+function mapEnabled(){return !isCount()&&getScope()==="country_or_territory";}
+function mapColor(v) {
+  if(!Number.isFinite(v))return "#dce2e5";
+  const i=getMetric().cuts.findIndex(c=>v<c);
+  return MAP_COLORS[i<0?4:i];
 }
-
-function chartBaseOptions() {
-  return {
-    responsive: true,
-    maintainAspectRatio: false,
-    animation: { duration: 650 },
-    plugins: {
-      legend: {
-        labels: {
-          color: PALETTE.muted,
-          boxWidth: 9,
-          boxHeight: 9,
-          usePointStyle: true,
-          font: { family: "DM Sans", size: 10 },
-        },
-      },
-      tooltip: {
-        backgroundColor: "#142238",
-        padding: 11,
-        titleFont: { family: "DM Sans", size: 11, weight: "600" },
-        bodyFont: { family: "DM Sans", size: 10 },
-        callbacks: {
-          label: (context) =>
-            `${context.dataset.label ? `${context.dataset.label}: ` : ""}${formatPercent(context.parsed.y ?? context.parsed.x)}`,
-        },
-      },
-    },
-  };
+function renderLegend() {
+  const legend=$("map-legend");legend.replaceChildren();
+  const cuts=getMetric().cuts;
+  const labels=cuts.map((c,i)=>(i?cuts[i-1]:0)+"–<"+c+"%").concat("≥"+cuts.at(-1)+"%","No data");
+  labels.forEach((label,i)=>{const span=document.createElement("span"),swatch=document.createElement("i");swatch.style.setProperty("--swatch",i===5?"#dce2e5":MAP_COLORS[i]);span.append(swatch,document.createTextNode(label));legend.append(span);});
 }
-
-function percentAxisOptions(title, max) {
-  return {
-    beginAtZero: true,
-    suggestedMax: max,
-    title: {
-      display: true,
-      text: title,
-      color: PALETTE.muted,
-      font: { family: "DM Sans", size: 9 },
-    },
-    grid: { color: PALETTE.grid },
-    ticks: {
-      color: PALETTE.muted,
-      font: { family: "DM Sans", size: 9 },
-      callback: (value) => `${value}%`,
-    },
-  };
-}
-
-function clearChart(canvasId, message) {
-  charts.get(canvasId)?.destroy();
-  charts.delete(canvasId);
-  const canvas = document.getElementById(canvasId);
-  const empty = canvas.parentElement.querySelector(".chart-empty");
-  canvas.hidden = Boolean(message);
-  empty.hidden = !message;
-  empty.textContent = message ?? "";
-}
-
-function drawCountryRanking(canvasId, rows, color, label) {
-  const canvas = document.getElementById(canvasId);
-  if (rows.length === 0) {
-    clearChart(canvasId, "Tidak ada data negara pada tahun ini.");
-    return;
-  }
-
-  clearChart(canvasId, null);
-  const sorted = [...rows].sort((a, b) => b.value - a.value).slice(0, 10).reverse();
-  const chart = new Chart(canvas, {
-    type: "bar",
-    data: {
-      labels: sorted.map((row) => row.areaName),
-      datasets: [{
-        label,
-        data: sorted.map((row) => row.value),
-        backgroundColor: color,
-        borderRadius: 3,
-        barThickness: 13,
-        categoryPercentage: 0.78,
-      }],
-    },
-    options: {
-      ...chartBaseOptions(),
-      indexAxis: "y",
-      plugins: {
-        ...chartBaseOptions().plugins,
-        legend: { display: false },
-        tooltip: {
-          ...chartBaseOptions().plugins.tooltip,
-          callbacks: { label: countryTooltip },
-        },
-      },
-      scales: {
-        x: percentAxisOptions("Responden (%)"),
-        y: {
-          grid: { display: false },
-          ticks: { color: PALETTE.muted, font: { family: "DM Sans", size: 9 } },
-        },
-      },
-    },
-  });
-  charts.set(canvasId, chart);
-}
-
-function drawSexComparison(pairs) {
-  const canvasId = "sex-comparison-chart";
-  const canvas = document.getElementById(canvasId);
-  if (pairs.length === 0) {
-    clearChart(canvasId, "Belum ada negara dengan data kedua indikator pada tahun yang sama.");
-    return;
-  }
-
-  clearChart(canvasId, null);
-  const chart = new Chart(canvas, {
-    type: "scatter",
-    data: {
-      datasets: [{
-        label: "Negara",
-        data: pairs.map((row) => ({
-          x: row.first,
-          y: row.second,
-          areaName: row.areaName,
-          year: row.year,
-        })),
-        backgroundColor: "rgba(237, 122, 43, 0.78)",
-        borderColor: PALETTE.orange,
-        pointRadius: 5,
-        pointHoverRadius: 7,
-      }],
-    },
-    options: {
-      ...chartBaseOptions(),
-      plugins: {
-        ...chartBaseOptions().plugins,
-        legend: { display: false },
-        tooltip: {
-          ...chartBaseOptions().plugins.tooltip,
-          callbacks: {
-            label: (context) => {
-              const point = context.raw;
-              return [
-                point.areaName,
-                `Perempuan: ${formatPercent(point.x)}`,
-                `Laki-laki: ${formatPercent(point.y)}`,
-                `Survei: ${point.year}`,
-              ];
-            },
-          },
-        },
-      },
-      scales: {
-        x: {
-          ...percentAxisOptions("Perempuan (%)"),
-          type: "linear",
-        },
-        y: {
-          ...percentAxisOptions("Laki-laki (%)"),
-          type: "linear",
-        },
-      },
-    },
-  });
-  charts.set(canvasId, chart);
-}
-
-function drawDisciplineTrend(points) {
-  const canvasId = "discipline-trend-chart";
-  const canvas = document.getElementById(canvasId);
-  if (points.length === 0) {
-    clearChart(canvasId, "Data tren tidak tersedia untuk filter ini.");
-    return;
-  }
-
-  clearChart(canvasId, null);
-  const chart = new Chart(canvas, {
-    type: "line",
-    data: {
-      labels: points.map((point) => point.year),
-      datasets: [{
-        label: "Rata-rata negara pelapor",
-        data: points.map((point) => point.value),
-        borderColor: PALETTE.teal,
-        backgroundColor: PALETTE.orangeLight,
-        pointBackgroundColor: PALETTE.orange,
-        pointRadius: 3,
-        pointHoverRadius: 6,
-        borderWidth: 2,
-        fill: true,
-        tension: 0.28,
-      }],
-    },
-    options: {
-      ...chartBaseOptions(),
-      plugins: {
-        ...chartBaseOptions().plugins,
-        tooltip: {
-          ...chartBaseOptions().plugins.tooltip,
-          callbacks: {
-            label: (context) => `Rata-rata: ${formatPercent(context.parsed.y)}`,
-            afterLabel: (context) => `${points[context.dataIndex].countryCount} negara pelapor`,
-          },
-        },
-      },
-      scales: {
-        x: {
-          grid: { display: false },
-          ticks: { color: PALETTE.muted, font: { family: "DM Sans", size: 9 } },
-        },
-        y: percentAxisOptions("Rata-rata sederhana (%)"),
-      },
-    },
-  });
-  charts.set(canvasId, chart);
-}
-
-function drawDisciplineSexComparison(pairs) {
-  const canvasId = "discipline-sex-chart";
-  const canvas = document.getElementById(canvasId);
-  if (pairs.length === 0) {
-    clearChart(canvasId, "Belum ada negara dengan data anak perempuan dan laki-laki pada tahun yang sama.");
-    return;
-  }
-
-  clearChart(canvasId, null);
-  const sorted = [...pairs]
-    .sort((a, b) => (b.first + b.second) / 2 - (a.first + a.second) / 2)
-    .slice(0, 10)
-    .reverse();
-  const chart = new Chart(canvas, {
-    type: "bar",
-    data: {
-      labels: sorted.map((row) => row.areaName),
-      datasets: [
-        {
-          label: "Anak perempuan",
-          data: sorted.map((row) => row.first),
-          backgroundColor: PALETTE.orange,
-          borderRadius: 2,
-          barThickness: 10,
-        },
-        {
-          label: "Anak laki-laki",
-          data: sorted.map((row) => row.second),
-          backgroundColor: PALETTE.teal,
-          borderRadius: 2,
-          barThickness: 10,
-        },
-      ],
-    },
-    options: {
-      ...chartBaseOptions(),
-      indexAxis: "y",
-      plugins: {
-        ...chartBaseOptions().plugins,
-        tooltip: {
-          ...chartBaseOptions().plugins.tooltip,
-          callbacks: {
-            label: (context) => `${context.dataset.label}: ${formatPercent(context.parsed.x)}`,
-            afterBody: (contexts) => `Survei: ${sorted[contexts[0].dataIndex].year}`,
-          },
-        },
-      },
-      scales: {
-        x: percentAxisOptions("Responden (%)"),
-        y: {
-          grid: { display: false },
-          ticks: { color: PALETTE.muted, font: { family: "DM Sans", size: 9 } },
-        },
-      },
-    },
-  });
-  charts.set(canvasId, chart);
-}
-
-function formatCount(value) {
-  return new Intl.NumberFormat("id-ID").format(value);
-}
-
-function getActiveMapMetric() {
-  return MAP_INDICATORS[activeMapIndicator];
-}
-
-function mapColor(value) {
-  if (!Number.isFinite(value)) {
-    return "#d9e0e2";
-  }
-  if (value < 10) {
-    return "#ffd2a7";
-  }
-  if (value < 20) {
-    return "#ffb478";
-  }
-  if (value < 30) {
-    return "#f78b48";
-  }
-  if (value < 40) {
-    return "#e96f2c";
-  }
-  return "#bd4b1f";
-}
-
 function getMapAreaCode(feature) {
-  const properties = feature.properties ?? {};
-  return [properties.ADM0_A3, properties.ISO_A3_EH, properties.ISO_A3].find(
-    (code) => /^[A-Z]{3}$/.test(code ?? ""),
-  ) ?? null;
+  const p=feature.properties??{},candidates=[p.ISO_A3_EH,p.ISO_A3,p.ADM0_A3].filter(c=>/^[A-Z]{3}$/.test(c??""));
+  return candidates.find(code=>records.some(r=>r.country_code===code&&r.area_type==="country_or_territory"))??candidates[0]??null;
 }
-
-function getMapAreaName(feature) {
-  const properties = feature.properties ?? {};
-  return properties.ADMIN || properties.NAME || properties.name || "Wilayah tidak diketahui";
+function getMapAreaName(feature){const p=feature.properties??{};return p.ADMIN||p.NAME||p.name||"Unknown area";}
+function featureStyle(feature,selected=false) {
+  const r=rowsByArea.get(getMapAreaCode(feature));
+  return {color:selected?"#124b76":"#a4bac8",weight:selected?1.7:.7,opacity:.9,fillColor:mapColor(r?.value),fillOpacity:r ? .95 : .8};
 }
-
-function getMapFeatureStyle(feature, selected = false) {
-  const row = rowsByArea.get(getMapAreaCode(feature));
-  return {
-    color: selected ? "#9e4c23" : "#a8b5ba",
-    weight: selected ? 1.8 : 0.65,
-    opacity: 0.9,
-    fillColor: mapColor(row?.value),
-    fillOpacity: row ? 0.92 : 0.72,
-  };
+function createMapTooltip(feature,row) {
+  const el=document.createElement("div");el.className="map-tooltip";
+  const name=document.createElement("strong"),value=document.createElement("span"),meta=document.createElement("small");
+  name.textContent=row?.country_name??getMapAreaName(feature);value.textContent=row?formatPercent(row.value):"No data";
+  meta.textContent=row?row.year+" · "+SEX_LABELS[row.sex_group]+" · "+AGE_LABELS[row.age_group]:"No observation for this selection";
+  el.append(name,value,meta);return el;
 }
-
-function createMapTooltip(feature, row) {
-  const tooltip = document.createElement("div");
-  tooltip.className = "map-tooltip";
-
-  const name = document.createElement("strong");
-  name.textContent = row?.areaName ?? getMapAreaName(feature);
-  tooltip.append(name);
-
-  const value = document.createElement("span");
-  value.textContent = row ? formatPercent(row.value) : "Tidak ada data";
-  tooltip.append(value);
-
-  const year = document.createElement("small");
-  year.textContent = row ? `Survei ${row.year}` : "untuk indikator dan tahun ini";
-  tooltip.append(year);
-  return tooltip;
+function showCountryFocus(code,featureName) {
+  const r=rowsByArea.get(code),name=r?.country_name??featureName;
+  text("inspector-country-name",name??"Choose an area");
+  text("inspector-country-value",formatValue(r?.value));
+  text("inspector-country-meta",r?r.year+" · "+SEX_LABELS[r.sex_group]+" · "+AGE_LABELS[r.age_group]+" · "+(r.unit==="COUNT"?"Recorded victims":"Percent"):name?"No observation for this filter. Missing data is not zero.":"Use the area selector or map.");
+  text("inspector-country-source",r?.source?"Source: "+r.source:"");$("inspector-country-source").hidden=!r?.source;
+  text("inspector-note-text",[r?.note,r?.status?"Observation status: "+r.status:""].filter(Boolean).join(" · "));
+  $("inspector-footnote").hidden=!(r?.note||r?.status);$("inspector-footnote").open=false;
+  $("country-people-grid").toggleAttribute("hidden",isCount());
+  text("inspector-unit-note",isCount()?"Absolute number of recorded victims, not a percentage or rate.":"Each figure represents one percentage point, not a person count.");
+  if(!isCount()) updatePeople($("country-people-grid"),r?.value,name??"");
 }
-
-function initializeCountryPeopleGrid() {
-  const svgNamespace = "http://www.w3.org/2000/svg";
-
-  for (let index = 0; index < 100; index += 1) {
-    const person = document.createElementNS(svgNamespace, "g");
-    person.setAttribute("class", "country-person");
-    person.setAttribute(
-      "transform",
-      `translate(${(index % 10) * 10} ${Math.floor(index / 10) * 11})`,
-    );
-
-    const head = document.createElementNS(svgNamespace, "circle");
-    head.setAttribute("cx", "5");
-    head.setAttribute("cy", "3");
-    head.setAttribute("r", "2");
-    person.append(head);
-
-    const body = document.createElementNS(svgNamespace, "path");
-    body.setAttribute("d", "M2 6 C2 5.1 3.2 4.5 5 4.5 S8 5.1 8 6 L9 10 H1 Z");
-    person.append(body);
-    countryPeopleGrid.append(person);
-  }
+function chooseCountry(code,fit=false) {
+  selectedAreaCode=code||null;hoveredAreaCode=null;countryFilter.value=rowsByArea.has(code)?code:"";
+  const layer=featureLayers.get(code);
+  if(mapEnabled()) for(const [key,l] of featureLayers)l.setStyle(featureStyle(l.feature,key===selectedAreaCode));
+  showCountryFocus(code,layer?getMapAreaName(layer.feature):undefined);updateSelectedMetric();
+  if(fit&&layer&&map&&mapEnabled())map.fitBounds(layer.getBounds(),{padding:[35,35],maxZoom:4,animate:!REDUCED_MOTION});
+  if(isCount()){drawCountryRanking();drawSexComparison();}
 }
-
-function updateCountryPeople(row) {
-  const percentage = row ? Math.min(100, Math.max(0, Math.round(row.value))) : 0;
-  for (const [index, person] of [...countryPeopleGrid.children].entries()) {
-    person.classList.toggle("is-counted", index < percentage);
-  }
-  countryPeopleGrid.setAttribute(
-    "aria-label",
-    row
-      ? `${percentage} dari 100 siluet disorot; nilai survei ${formatPercent(row.value)} untuk ${row.areaName}.`
-      : "Ilustrasi 100 siluet; tidak ada observasi untuk negara dan indikator ini.",
-  );
-}
-
-function resetCountryFocus() {
-  document.querySelector("#selected-country-name").textContent =
-    "Arahkan kursor atau pilih negara";
-  document.querySelector("#selected-country-value").textContent = "—";
-  document.querySelector("#selected-country-meta").textContent =
-    "Nilai survei akan tampil di sini.";
-  document.querySelector("#inspector-country-name").textContent =
-    "Pilih negara di peta";
-  document.querySelector("#inspector-country-value").textContent = "—";
-  document.querySelector("#inspector-country-meta").textContent =
-    "Nilai survei akan tampil di sini.";
-  updateCountryPeople(null);
-}
-
-function showCountryFocus(areaCode, featureName) {
-  const row = rowsByArea.get(areaCode);
-  const name = row?.areaName ?? featureName ?? "Wilayah tidak diketahui";
-  const value = row ? formatPercent(row.value) : "—";
-  const meta = row
-    ? `Survei ${row.year} · ${getActiveMapMetric().label}`
-    : `Tidak ada observasi untuk ${getActiveMapMetric().label} pada pilihan ini.`;
-
-  document.querySelector("#selected-country-name").textContent = name;
-  document.querySelector("#selected-country-value").textContent = value;
-  document.querySelector("#selected-country-meta").textContent = meta;
-  document.querySelector("#inspector-country-name").textContent = name;
-  document.querySelector("#inspector-country-value").textContent = value;
-  document.querySelector("#inspector-country-meta").textContent = meta;
-  updateCountryPeople(row);
-}
-
-function addMapFeatureInteractions(feature, layer) {
-  const areaCode = getMapAreaCode(feature);
-  const featureName = getMapAreaName(feature);
-  const row = rowsByArea.get(areaCode);
-  layer.bindTooltip(createMapTooltip(feature, row), {
-    className: "map-tooltip-container",
-    direction: "auto",
-    sticky: true,
-  });
-
-  if (areaCode) {
-    featureLayers.set(areaCode, layer);
-  }
-
+function addMapFeatureInteractions(feature,layer) {
+  const code=getMapAreaCode(feature),name=getMapAreaName(feature);
+  if(code)featureLayers.set(code,layer);
+  layer.bindTooltip(createMapTooltip(feature,rowsByArea.get(code)),{sticky:true,direction:"auto"});
   layer.on({
-    mouseover: () => {
-      hoveredAreaCode = areaCode;
-      layer.setStyle({ color: "#80512e", weight: 1.35, fillOpacity: 1 });
-      layer.bringToFront();
-      showCountryFocus(areaCode, featureName);
-    },
-    mouseout: () => {
-      if (hoveredAreaCode === areaCode) {
-        hoveredAreaCode = null;
-      }
-      layer.setStyle(getMapFeatureStyle(feature, areaCode === selectedAreaCode));
-      const focusAreaCode = hoveredAreaCode ?? selectedAreaCode;
-      if (focusAreaCode) {
-        const selectedLayer = featureLayers.get(focusAreaCode);
-        showCountryFocus(
-          focusAreaCode,
-          selectedLayer ? getMapAreaName(selectedLayer.feature) : undefined,
-        );
-      } else {
-        resetCountryFocus();
-      }
-    },
-    click: () => {
-      selectedAreaCode = areaCode;
-      showCountryFocus(areaCode, featureName);
-      for (const [code, countryLayer] of featureLayers) {
-        countryLayer.setStyle(getMapFeatureStyle(countryLayer.feature, code === selectedAreaCode));
-      }
-    },
+    mouseover:()=>{if(!mapEnabled())return;hoveredAreaCode=code;layer.setStyle({weight:1.5,color:"#215e89",fillOpacity:1});layer.bringToFront();showCountryFocus(code,name);},
+    mouseout:()=>{if(!mapEnabled())return;hoveredAreaCode=null;layer.setStyle(featureStyle(feature,code===selectedAreaCode));const s=featureLayers.get(selectedAreaCode);showCountryFocus(selectedAreaCode,s?getMapAreaName(s.feature):undefined);},
+    click:()=>{if(mapEnabled())chooseCountry(code,false);}
   });
 }
-
-function updateMapSummary(rows) {
-  const countryCount = rows.length;
-  const mean = countryCount
-    ? rows.reduce((sum, row) => sum + row.value, 0) / countryCount
-    : null;
-  const top = [...rows].sort((a, b) => b.value - a.value)[0];
-  const metric = getActiveMapMetric();
-
-  document.querySelector("#map-country-count").textContent = formatCount(countryCount);
-  document.querySelector("#map-country-mean").textContent =
-    mean === null ? "—" : formatPercent(mean);
-  document.querySelector("#map-top-country").textContent = top?.areaName ?? "Tidak tersedia";
-  document.querySelector("#map-top-year").textContent =
-    top ? `Survei ${top.year}` : "";
-  document.querySelector("#map-top-value").textContent =
-    top ? formatPercent(top.value) : "—";
-  document.querySelector("#map-data-count").textContent = `${formatCount(countryCount)} NEGARA`;
-  document.querySelector("#map-indicator-description").textContent = metric.description;
-  document.querySelector("#map-ranking-title").textContent = metric.rankingTitle;
-
-  const selectedYear = getSelectedYear();
-  document.querySelector("#map-summary-note").textContent =
-    selectedYear === null
-      ? "Mode terbaru memakai tahun survei terakhir yang tersedia per negara; rata-rata bukan estimasi prevalensi populasi global."
-      : `Rata-rata sederhana negara pelapor dengan survei tahun ${selectedYear}; bukan estimasi prevalensi populasi global.`;
-}
-
-function renderMapData() {
-  const metric = getActiveMapMetric();
-  const rows = getCountryRows(metric.indicator, getSelectedYear());
-  rowsByArea = new Map(rows.map((row) => [row.areaCode, row]));
-  updateMapSummary(rows);
-
-  if (worldLayer) {
-    for (const [areaCode, layer] of featureLayers) {
-      const focused = areaCode === selectedAreaCode || areaCode === hoveredAreaCode;
-      layer.setStyle(getMapFeatureStyle(layer.feature, focused));
-      layer.setTooltipContent(
-        createMapTooltip(layer.feature, rowsByArea.get(areaCode)),
-      );
-    }
-
-    const mappedCount = rows.filter((row) => featureLayers.has(row.areaCode)).length;
-    mapStatus.classList.remove("error");
-    mapStatus.textContent =
-      `${formatCount(mappedCount)} dari ${formatCount(rows.length)} negara pelapor memiliki padanan batas. Area abu-abu tidak memiliki observasi atau tidak tersedia pada skala peta.`;
-
-    const focusAreaCode = hoveredAreaCode ?? selectedAreaCode;
-    if (focusAreaCode) {
-      const selectedLayer = featureLayers.get(focusAreaCode);
-      showCountryFocus(
-        focusAreaCode,
-        selectedLayer ? getMapAreaName(selectedLayer.feature) : undefined,
-      );
-    } else {
-      resetCountryFocus();
-    }
-  }
-}
-
 async function loadWorldMap() {
-  if (map) {
-    renderMapData();
-    map.invalidateSize();
-    return;
-  }
-  if (typeof L === "undefined") {
-    mapStatus.classList.add("error");
-    mapStatus.textContent = "Leaflet gagal dimuat; peta tidak dapat ditampilkan.";
-    return;
-  }
-
-  mapStatus.classList.remove("error");
-  mapStatus.textContent = "Memuat batas negara Natural Earth...";
+  if(!mapEnabled())return;
+  if(map){map.invalidateSize({pan:false});updateMapLayers();return;}
+  if(mapLoading)return;
+  if(typeof L==="undefined"){text("map-status","Leaflet unavailable. Use the area selector and charts.");return;}
+  mapLoading=true;
   try {
-    const response = await fetch(WORLD_MAP_URL);
-    if (!response.ok) {
-      throw new Error(`Sumber peta merespons HTTP ${response.status}.`);
-    }
-    const geoJSON = await response.json();
-    if (geoJSON?.type !== "FeatureCollection" || !Array.isArray(geoJSON.features)) {
-      throw new Error("Format batas negara tidak sesuai GeoJSON FeatureCollection.");
-    }
-    featureLayers = new Map();
-
-    map = L.map(mapElement, {
-      center: [15, 0],
-      zoom: 2,
-      minZoom: 0.2,
-      maxZoom: 6,
-      zoomSnap: 0.1,
-      scrollWheelZoom: false,
-      worldCopyJump: true,
-      zoomControl: true,
-      attributionControl: true,
-    });
-    map.attributionControl.setPrefix("");
-    map.setMaxBounds([[-68, -185], [84, 185]]);
-    worldLayer = L.geoJSON(geoJSON, {
-      style: (feature) => getMapFeatureStyle(feature),
-      onEachFeature: addMapFeatureInteractions,
-    }).addTo(map);
-    const worldBounds = [[-55, -180], [82, 180]];
-    map.fitBounds(worldBounds, { padding: [5, 5], animate: false });
-    renderMapData();
-    window.setTimeout(() => map.invalidateSize(), 0);
-    window.addEventListener("resize", () => {
-      map.invalidateSize();
-      map.fitBounds(worldBounds, { padding: [5, 5], animate: false });
-    });
-  } catch (error) {
-    mapStatus.classList.add("error");
-    mapStatus.textContent = `Peta gagal dimuat: ${error.message}`;
+    let geoJSON;try{geoJSON=await fetchJson(LOCAL_MAP_URL);}catch{geoJSON=await fetchJson(WORLD_MAP_URL);}
+    if(geoJSON?.type!=="FeatureCollection"||!Array.isArray(geoJSON.features))throw Error("Invalid GeoJSON");
+    if(!mapEnabled())return;
+    map=L.map($("world-map"),{center:[15,0],zoom:1.4,minZoom:.2,maxZoom:6,zoomSnap:.1,scrollWheelZoom:false,zoomControl:true,attributionControl:true});
+    map.attributionControl.setPrefix("");map.attributionControl.addAttribution("Natural Earth");
+    featureLayers=new Map();worldLayer=L.geoJSON(geoJSON,{style:f=>featureStyle(f),onEachFeature:addMapFeatureInteractions}).addTo(map);
+    map.fitBounds([[-60,-180],[85,180]],{padding:[7,7],animate:false});map.setMaxBounds([[-85,-208],[88,208]]);
+    updateMapLayers();
+    if("ResizeObserver" in window)new ResizeObserver(()=>{if(mapEnabled())map?.invalidateSize({pan:false});}).observe($("world-map"));
+  } catch(e){text("map-status","Map boundaries unavailable. Use the selector, charts and table instead.");console.warn(e);}
+  finally{mapLoading=false;}
+}
+function updateMapLayers() {
+  if(!worldLayer||!mapEnabled())return;
+  let mapped=0;
+  for(const [code,layer] of featureLayers){layer.setStyle(featureStyle(layer.feature,code===selectedAreaCode));layer.setTooltipContent(createMapTooltip(layer.feature,rowsByArea.get(code)));if(rowsByArea.has(code))mapped++;}
+  text("map-status",mapped+" of "+currentRows.length+" reporting areas match map boundaries. Grey indicates missing data or no boundary match; not zero.");
+}
+function updateMapMode() {
+  const enabled=mapEnabled();
+  $("map-visual").hidden=!enabled;$("map-placeholder").hidden=enabled;
+  text("map-title",enabled?"Observed percentages by area":isCount()?"Recorded victim counts":"Subnational observations");
+  text("map-subtitle",enabled?"Select an area on the map or use the area selector.":"Use the area selector and charts below.");
+  if(enabled){renderLegend();loadWorldMap();}
+  else {
+    text("map-placeholder-title",isCount()?"Counts are not rates":"Subnational areas are distinct");
+    text("map-placeholder-message",isCount()?"Homicide observations are absolute counts, so a choropleth of raw counts could mislead. Select an area to view its annual recorded counts.":"A country-level map cannot faithfully represent these survey areas. Use the area selector, charts and table; they are not rolled up to national totals.");
   }
 }
-
-function syncTimelineControls() {
-  if (timelineYears.length === 0) {
-    return;
-  }
-  const selectedYear = getSelectedYear();
-  const index =
-    selectedYear === null
-      ? timelineYears.length - 1
-      : Math.max(0, timelineYears.indexOf(selectedYear));
-  timelineSlider.value = String(index);
-  document.querySelector("#timeline-current-year").textContent =
-    selectedYear === null ? `TERBARU · ${timelineYears.at(-1)}` : String(selectedYear);
-  document.querySelector("#timeline-hint").textContent =
-    selectedYear === null
-      ? "Tiap negara memakai tahun survei terakhir yang tersedia."
-      : `Menampilkan observasi survei tahun ${selectedYear}.`;
+function updateSelectedMetric() {
+  if(!isCount())return;
+  const r=rowsByArea.get(selectedAreaCode);
+  text("map-country-mean",formatCount(r?.value));
+  text("metric-two-note",r?r.country_name+" · "+r.year+" · "+SEX_LABELS[r.sex_group]:"Select an area to view its count");
 }
-
+function updateMapSummary() {
+  const config=getMetric(),count=currentRows.length;
+  text("indicator-title",config.title);text("map-indicator-description",config.description);
+  text("indicator-unit",isCount()?"Count":"Percent (%)");
+  const link=$("indicator-source-link");link.href=SOURCES[config.source];link.textContent=config.source+" ↗";
+  text("map-country-count",formatCount(count));
+  text("map-year-range",yearSpan(currentRows));text("map-data-count",count+" areas");
+  text("metric-two-label",isCount()?"Recorded victims in selected area":"Mean of area values");
+  if(isCount())updateSelectedMetric();
+  else {
+    text("map-country-mean",count?formatPercent(currentRows.reduce((sum,r)=>sum+r.value,0)/count):"—");
+    text("metric-two-note","Unweighted; not a global estimate");
+  }
+  text("map-summary-note",(getSelectedYear()===null?"Latest available per area may mix different observation years. ":"Showing observation year "+getSelectedYear()+". ")+(isCount()?"Counts are not comparable as population-adjusted rates.":"Survey definitions and coverage can vary.")+" No data is not zero.");
+}
+function updateAreaFilter() {
+  const previous=selectedAreaCode;
+  countryFilter.replaceChildren(new Option("Select an area",""));
+  [...currentRows].sort(byArea).forEach(r=>countryFilter.add(new Option(r.country_name+" ("+r.year+")",r.country_code)));
+  countryFilter.disabled=!currentRows.length;
+  selectedAreaCode=previous&&rowsByArea.has(previous)?previous:(isCount()&&currentRows.length?[...currentRows].sort(byArea)[0].country_code:null);
+  countryFilter.value=selectedAreaCode??"";
+}
 function renderDashboard() {
-  const selectedYear = getSelectedYear();
-  const metric = getActiveMapMetric();
-
-  drawCountryRanking(
-    "girls-chart",
-    getCountryRows(metric.indicator, selectedYear),
-    PALETTE.orange,
-    metric.label,
-  );
-  drawSexComparison(
-    getPairedRows(
-      INDICATORS.femaleChildSexualViolence,
-      INDICATORS.maleChildSexualViolence,
-      selectedYear,
-    ),
-  );
-  drawDisciplineTrend(getDisciplineTrend(selectedYear));
-  drawCountryRanking(
-    "partner-violence-chart",
-    getCountryRows(INDICATORS.adolescentPartnerViolence, selectedYear),
-    PALETTE.orange,
-    "Anak perempuan",
-  );
-  drawDisciplineSexComparison(
-    getPairedRows(
-      INDICATORS.childViolentDiscipline,
-      INDICATORS.childViolentDiscipline,
-      selectedYear,
-      "F",
-      "M",
-    ),
-  );
-  renderMapData();
-  syncTimelineControls();
+  currentRows=getAreaRows(filterRows(),getSelectedYear());
+  rowsByArea=new Map(currentRows.map(r=>[r.country_code,r]));
+  updateAreaFilter();updateMapSummary();updateMapMode();updateMapLayers();
+  showCountryFocus(selectedAreaCode);
+  drawCountryRanking();drawSexComparison();drawCoverage();syncTimelineControls();renderTable();
 }
 
-function populateYearFilter() {
-  const previousYear = yearFilter.value;
-  const descendingYears = [...new Set(records.map((row) => row.year))]
-    .filter(Number.isFinite)
-    .sort((a, b) => b - a);
-  timelineYears = [...descendingYears].reverse();
-  yearFilter.replaceChildren(new Option("Terbaru tiap negara", "latest"));
-  for (const year of descendingYears) {
-    yearFilter.add(new Option(String(year), String(year)));
-  }
-  yearFilter.value = descendingYears.includes(Number(previousYear))
-    ? previousYear
-    : "latest";
-  yearFilter.disabled = false;
-
-  timelineSlider.min = "0";
-  timelineSlider.max = String(Math.max(0, timelineYears.length - 1));
-  timelineSlider.disabled = timelineYears.length < 2;
-  timelinePlay.disabled = timelineYears.length < 2;
-  document.querySelector("#timeline-start-year").textContent = timelineYears[0] ?? "—";
-  document.querySelector("#timeline-end-year").textContent =
-    timelineYears.at(-1) ?? "—";
+// ---------- Timeline, table and export ----------
+function populateYearFilter(reset=false) {
+  const old=reset?"latest":yearFilter.value;
+  timelineYears=unique(filterRows().map(r=>r.year)).sort((a,b)=>a-b);
+  yearFilter.replaceChildren(new Option("Latest available per area","latest"),...([...timelineYears].reverse().map(y=>new Option(String(y),String(y)))));
+  yearFilter.value=timelineYears.includes(Number(old))?old:"latest";yearFilter.disabled=!timelineYears.length;
+  timelineSlider.max=String(Math.max(0,timelineYears.length-1));timelineSlider.disabled=timelineYears.length<2;
+  timelinePlay.disabled=timelineYears.length<2;
+  text("timeline-start-year",timelineYears[0]??"—");text("timeline-end-year",timelineYears.at(-1)??"—");
 }
-
-function stopTimelinePlayback() {
-  if (playbackTimer !== null) {
-    window.clearInterval(playbackTimer);
-    playbackTimer = null;
-  }
-  timelinePlay.setAttribute("aria-pressed", "false");
-  document.querySelector("#timeline-play-icon").textContent = "▶";
-  document.querySelector("#timeline-play-label").textContent = "Putar";
+function syncTimelineControls(){
+  const year=getSelectedYear();if(!timelineYears.length){text("timeline-current-year","—");text("timeline-hint","No survey years available.");return;}
+  const index=year===null?timelineYears.length-1:Math.max(0,timelineYears.indexOf(year));
+  timelineSlider.value=String(index);text("timeline-current-year",year===null?"Latest":year);
+  text("timeline-hint",year===null?"Latest available observations may mix survey years. Press Play to explore available years.":"Showing observations for "+year+". Only years with available observations are included.");
 }
-
-function advanceTimeline() {
-  const currentIndex = Number(timelineSlider.value);
-  if (currentIndex >= timelineYears.length - 1) {
-    stopTimelinePlayback();
-    return;
-  }
-  timelineSlider.value = String(currentIndex + 1);
-  yearFilter.value = String(timelineYears[currentIndex + 1]);
-  renderDashboard();
-  if (currentIndex + 1 >= timelineYears.length - 1) {
-    stopTimelinePlayback();
-  }
+function stopTimelinePlayback(){
+  if(playbackTimer!==null){clearInterval(playbackTimer);playbackTimer=null;}
+  timelinePlay.setAttribute("aria-pressed","false");text("timeline-play-icon","▶");text("timeline-play-label","Play");
 }
-
-function toggleTimelinePlayback() {
-  if (playbackTimer !== null) {
-    stopTimelinePlayback();
-    return;
-  }
-  if (timelineYears.length < 2) {
-    return;
-  }
-
-  if (getSelectedYear() === null || Number(timelineSlider.value) >= timelineYears.length - 1) {
-    timelineSlider.value = "0";
-    yearFilter.value = String(timelineYears[0]);
-    renderDashboard();
-  }
-
-  timelinePlay.setAttribute("aria-pressed", "true");
-  document.querySelector("#timeline-play-icon").textContent = "Ⅱ";
-  document.querySelector("#timeline-play-label").textContent = "Jeda";
-  playbackTimer = window.setInterval(advanceTimeline, 1250);
+function setYear(year){yearFilter.value=String(year);renderDashboard();}
+function toggleTimelinePlayback(){
+  if(playbackTimer!==null){stopTimelinePlayback();return;}if(timelineYears.length<2)return;
+  if(getSelectedYear()===null||Number(timelineSlider.value)>=timelineYears.length-1)setYear(timelineYears[0]);
+  timelinePlay.setAttribute("aria-pressed","true");text("timeline-play-icon","Ⅱ");text("timeline-play-label","Pause");
+  playbackTimer=setInterval(()=>{const next=Number(timelineSlider.value)+1;if(next>=timelineYears.length){stopTimelinePlayback();return;}setYear(timelineYears[next]);if(next===timelineYears.length-1)stopTimelinePlayback();},1500);
 }
-
-async function loadData() {
-  refreshButton.disabled = true;
-  yearFilter.disabled = true;
-  timelineSlider.disabled = true;
-  timelinePlay.disabled = true;
-  stopTimelinePlayback();
-  apiConnectionBadge.classList.remove("is-error");
-  apiConnectionLabel.textContent = "SDMX API · CONNECTING";
-  statusMessage.classList.remove("error");
-  statusMessage.textContent = "Menghubungkan ke API UNICEF...";
-
-  try {
-    const response = await fetch(DATA_URL);
-    if (!response.ok) {
-      throw new Error(`API UNICEF merespons HTTP ${response.status}.`);
-    }
-    const payload = await response.json();
-    records = parseObservations(payload);
-    populateYearFilter();
-    renderDashboard();
-    apiConnectionLabel.textContent = "SDMX API · CONNECTED";
-    statusMessage.textContent =
-      `${formatCount(records.length)} observasi · pembaruan ${Math.max(...records.map((row) => row.year))}.`;
-    await loadWorldMap();
-  } catch (error) {
-    records = [];
-    rowsByArea.clear();
-    apiConnectionBadge.classList.add("is-error");
-    apiConnectionLabel.textContent = "SDMX API · OFFLINE";
-    statusMessage.classList.add("error");
-    statusMessage.textContent = `Data gagal dimuat: ${error.message}`;
-    renderMapData();
-    mapStatus.classList.add("error");
-    mapStatus.textContent = "Data peta tidak tersedia karena data UNICEF gagal dimuat.";
-    for (const canvasId of CHART_CANVAS_IDS) {
-      clearChart(canvasId, "Chart belum dapat ditampilkan karena data gagal dimuat.");
-    }
-  } finally {
-    refreshButton.disabled = false;
-    yearFilter.disabled = records.length === 0;
-    timelineSlider.disabled = records.length === 0 || timelineYears.length < 2;
-    timelinePlay.disabled = records.length === 0 || timelineYears.length < 2;
+function renderTable() {
+  const body=$("observation-table-body");body.replaceChildren();
+  const rows=[...currentRows].sort(byArea);
+  if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="No observations for this selection.";tr.append(td);body.append(tr);}
+  else for(const r of rows) {
+    const tr=document.createElement("tr");
+    for(const val of [r.country_name,r.year,formatValue(r.value,r.unit),AGE_LABELS[r.age_group],SEX_LABELS[r.sex_group],r.source||r.organization,r.note||"—"]){const td=document.createElement("td");td.textContent=String(val);tr.append(td);}
+    body.append(tr);
   }
+  $("download-csv").disabled=!rows.length;
 }
-
+function downloadCSV() {
+  if(!currentRows.length)return;
+  const columns=Object.keys(rawRecords[0]??{}),quote=x=>{let s=String(x??"");if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
+  const lines=[columns,...currentRows.map(r=>columns.map(c=>r[c]))].map(row=>row.map(quote).join(","));
+  const url=URL.createObjectURL(new Blob(["\uFEFF",lines.join("\r\n")],{type:"text/csv;charset=utf-8"}));
+  const a=document.createElement("a");a.href=url;a.download="unsilenced-"+indicatorFilter.value+"-"+yearFilter.value+".csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function onFilterChange(reset=false) {
+  stopTimelinePlayback();selectedAreaCode=null;updateFilterOptions(reset);renderDashboard();
+}
 function configureControls() {
-  yearFilter.addEventListener("change", () => {
-    stopTimelinePlayback();
-    renderDashboard();
-  });
-  timelineSlider.addEventListener("input", () => {
-    const year = timelineYears[Number(timelineSlider.value)];
-    if (year !== undefined) {
-      document.querySelector("#timeline-current-year").textContent = String(year);
-    }
-  });
-  timelineSlider.addEventListener("change", () => {
-    const year = timelineYears[Number(timelineSlider.value)];
-    if (year !== undefined) {
-      stopTimelinePlayback();
-      yearFilter.value = String(year);
-      renderDashboard();
-    }
-  });
-  timelinePlay.addEventListener("click", toggleTimelinePlayback);
-  refreshButton.addEventListener("click", loadData);
-
-  for (const button of document.querySelectorAll("[data-map-indicator]")) {
-    button.addEventListener("click", () => {
-      activeMapIndicator = button.dataset.mapIndicator;
-      for (const filter of document.querySelectorAll("[data-map-indicator]")) {
-        filter.classList.toggle("is-active", filter === button);
-        filter.setAttribute("aria-pressed", String(filter === button));
-      }
-      renderDashboard();
-    });
-    button.setAttribute(
-      "aria-pressed",
-      String(button.dataset.mapIndicator === activeMapIndicator),
-    );
-  }
+  indicatorFilter.addEventListener("change",()=>onFilterChange(true));
+  [scopeFilter,ageFilter,sexFilter,breakdownFilter].forEach(el=>el.addEventListener("change",()=>onFilterChange(false)));
+  yearFilter.addEventListener("change",()=>{stopTimelinePlayback();renderDashboard();});
+  countryFilter.addEventListener("change",()=>chooseCountry(countryFilter.value,true));
+  timelineSlider.addEventListener("input",()=>{const year=timelineYears[Number(timelineSlider.value)];if(year!==undefined){stopTimelinePlayback();setYear(year);}});
+  timelinePlay.addEventListener("click",toggleTimelinePlayback);refreshButton.addEventListener("click",loadData);
+  $("download-csv").addEventListener("click",downloadCSV);
+}
+async function loadData() {
+  if(loading)return;
+  loading=true;refreshButton.disabled=true;stopTimelinePlayback();
+  text("api-connection-label","Loading integrated data");
+  try {
+    const raw=await fetchJson(DATA_URL,12000),cleaned=parseIntegrated(raw);
+    rawRecords=raw;records=cleaned;
+    text("dataset-indicator-count",unique(raw.map(r=>r.indicator_code)).length);
+    text("dataset-source-count",unique(raw.map(r=>r.organization)).length);
+    text("dataset-row-count",formatCount(raw.length));
+    setupIndicatorOptions();updateFilterOptions(true);selectStoryData();renderDashboard();
+    apiChip.classList.add("is-live");apiChip.classList.remove("is-error");
+    text("api-connection-label","Cleaned dataset · local");
+    text("status-message",formatCount(records.length)+" valid observations · "+formatCount(raw.length-records.length)+" excluded from charts for review/validation");
+  } catch(e) {
+    apiChip.classList.remove("is-live");apiChip.classList.add("is-error");
+    text("api-connection-label","Dataset unavailable");text("status-message","Check data/global_child_violence.json and reload using Live Server.");
+    console.warn(e);
+    if(!records.length)for(const id of CHART_CANVAS_IDS)clearChart(id,"Data unavailable.");
+  } finally {loading=false;refreshButton.disabled=false;}
 }
 
-if (typeof Chart === "undefined") {
-  statusMessage.classList.add("error");
-  statusMessage.textContent = "Chart.js gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.";
-} else {
-  initializeCountryPeopleGrid();
-  configureControls();
-  loadData();
-}
+setupCarousel();setupReadingProgress();setupStory();configureControls();loadData();

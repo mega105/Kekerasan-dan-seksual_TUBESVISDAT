@@ -1,285 +1,1365 @@
+
 <!doctype html>
-<html lang="id">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#eef2f4">
-    <meta
-      name="description"
-      content="Portal pemantauan global indikator perlindungan anak berdasarkan survei UNICEF."
-    >
-    <title>Jejak Kekerasan | UNICEF Global Monitoring</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    >
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="style.css">
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-    <script src="app.js" defer></script>
-  </head>
-  <body>
-    <div class="portal-shell">
-      <header class="portal-header">
-        <a class="portal-brand" href="#" aria-label="Jejak Kekerasan, beranda">
-          <span class="portal-brand-mark" aria-hidden="true">JK</span>
-          <span class="portal-brand-copy">JEJAK<span>KEKERASAN</span></span>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#d8eef8">
+  <meta name="description" content="UnSilenced — an interactive data story about violence against children and adolescents, using integrated UNICEF, HBSC and UNODC data.">
+
+  <title>UnSilenced. — Every childhood matters</title>
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+
+  <!-- JavaScript Libraries -->
+  <script src="vendor/leaflet.js" defer></script>
+  <script src="vendor/chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+
+<body>
+
+  <a class="skip-link" href="#explore">
+    Skip to data explorer
+  </a>
+
+  <!-- Reading Progress -->
+  <div class="reading-progress" aria-hidden="true">
+    <span></span>
+  </div>
+
+  <!-- ======================================
+       HERO SECTION
+  ======================================= -->
+
+  <header class="hero" id="home">
+
+    <div class="cloud cloud-left" aria-hidden="true"></div>
+    <div class="cloud cloud-right" aria-hidden="true"></div>
+
+    <!-- Navigation -->
+    <nav class="navbar container" aria-label="Main navigation">
+
+      <a class="brand" href="#home">
+        Un<span>Silenced.</span>
+      </a>
+
+      <div class="nav-links">
+        <a href="#reflection">The story</a>
+        <a href="#explore">Explore data</a>
+        <a href="#methodology">About the data</a>
+      </div>
+
+      <a class="button button-navy nav-resource" href="#resources">
+        Resources <span aria-hidden="true">↗</span>
+      </a>
+
+    </nav>
+
+    <!-- Hero Introduction -->
+    <div class="hero-intro container">
+
+      <p class="eyebrow hero-kicker">
+        A data story about childhood and safety
+      </p>
+
+      <h1>
+        Every child deserves<br>
+        <em>a childhood free from violence.</em>
+      </h1>
+
+      <p class="hero-description">
+        Explore available data on sexual violence before age 18,
+        violent discipline, bullying, physical fighting and fatal
+        violence — and understand the gaps in the evidence.
+      </p>
+
+      <div class="hero-actions">
+
+        <a class="button button-navy" href="#reflection">
+          Begin the story <span aria-hidden="true">↓</span>
         </a>
-        <div class="portal-title">
-          <p class="portal-eyebrow">UNICEF SDMX DATASET · GLOBAL MONITORING PORTAL</p>
-          <h1>Kekerasan terhadap anak <span>· global survey data</span></h1>
-          <div class="portal-meta">
-            <span class="meta-chip">DATAFLOW: UNICEF PT · CHILD PROTECTION</span>
-            <span class="meta-chip api-chip">
-              <span class="status-dot"></span>
-              <span id="api-connection-label">SDMX API · CONNECTING</span>
-            </span>
-            <span class="portal-status" id="status-message" role="status" aria-live="polite">
-              Menghubungkan ke API UNICEF...
-            </span>
-          </div>
-        </div>
-        <a class="portal-source" href="https://data.unicef.org/topic/child-protection/violence/"
-          target="_blank" rel="noreferrer">
-          UNICEF DATA PORTAL <span aria-hidden="true">↗</span>
+
+        <a class="button button-outline" href="#explore">
+          Explore the data <span aria-hidden="true">↗</span>
         </a>
-      </header>
 
-      <main>
-        <section class="filter-bar" aria-label="Filter dashboard">
-          <div class="indicator-filter">
-            <span class="control-label">Indikator peta</span>
-            <div class="indicator-chips" role="group" aria-label="Pilih indikator peta">
-              <button class="indicator-chip is-active" type="button" data-map-indicator="femaleChildSexualViolence">
-                Seksual sebelum 18
-              </button>
-              <button class="indicator-chip" type="button" data-map-indicator="childViolentDiscipline">
-                Disiplin keras
-              </button>
-              <button class="indicator-chip" type="button" data-map-indicator="adolescentPartnerViolence">
-                Kekerasan pasangan
-              </button>
-            </div>
-          </div>
-          <div class="filter-actions">
-            <div class="year-control">
-              <label class="control-label" for="year-filter">Tahun survei</label>
-              <select id="year-filter" disabled>
-                <option value="latest">Terbaru tiap negara</option>
-              </select>
-            </div>
-            <button class="refresh-button" id="refresh-button" type="button">
-              <span aria-hidden="true">↻</span> Sinkronkan
-            </button>
-          </div>
-        </section>
+      </div>
 
-        <section class="monitor-layout" aria-label="Peta dan ringkasan indikator UNICEF">
-          <aside class="side-rail side-rail-left">
-            <section class="metric-panel" aria-labelledby="metric-panel-title">
-              <div class="panel-heading">
-                <span class="panel-index">01</span>
-                <h2 id="metric-panel-title">Ringkasan indikator</h2>
-              </div>
-              <div class="metric-panel-grid">
-                <div class="mini-metric">
-                  <span>NEGARA PELAPOR</span>
-                  <strong id="map-country-count">—</strong>
-                </div>
-                <div class="mini-metric">
-                  <span>RATA-RATA SEDERHANA</span>
-                  <strong id="map-country-mean">—</strong>
-                </div>
-              </div>
-              <div class="top-reporter">
-                <span>NILAI TERTINGGI TERLAPOR</span>
-                <strong id="map-top-country">Menunggu data</strong>
-                <small id="map-top-year">—</small>
-                <b id="map-top-value">—</b>
-              </div>
-              <p class="panel-footnote" id="map-summary-note">
-                Rata-rata memberi bobot yang sama pada setiap negara pelapor; bukan estimasi prevalensi populasi global.
-              </p>
-            </section>
-
-            <article class="chart-card compact-chart">
-              <div class="compact-chart-heading">
-                <div>
-                  <span class="chart-kicker">PERINGKAT NEGARA</span>
-                  <h2 id="map-ranking-title">Kekerasan seksual sebelum usia 18</h2>
-                </div>
-                <span class="chart-index">01</span>
-              </div>
-              <div class="chart-area compact-chart-area">
-                <canvas id="girls-chart" aria-label="Sepuluh negara dengan nilai tertinggi untuk indikator yang dipilih"></canvas>
-                <p class="chart-empty" hidden></p>
-              </div>
-            </article>
-
-            <article class="chart-card compact-chart">
-              <div class="compact-chart-heading">
-                <div>
-                  <span class="chart-kicker">INDIKATOR LAIN</span>
-                  <h2>Kekerasan oleh pasangan</h2>
-                </div>
-                <span class="chart-index chart-index-orange">04</span>
-              </div>
-              <div class="chart-area compact-chart-area">
-                <canvas id="partner-violence-chart" aria-label="Sepuluh negara dengan nilai tertinggi untuk kekerasan oleh pasangan pada remaja perempuan"></canvas>
-                <p class="chart-empty" hidden></p>
-              </div>
-            </article>
-          </aside>
-
-          <section class="map-panel" aria-labelledby="map-title">
-            <div class="map-panel-heading">
-              <div>
-                <span class="chart-kicker">GLOBAL SURVEY COVERAGE</span>
-                <h2 id="map-title">Peta prevalensi terlapor</h2>
-                <p id="map-indicator-description">Persentase perempuan usia 18–29 tahun yang melaporkan kekerasan seksual sebelum usia 18.</p>
-              </div>
-              <span class="map-data-badge" id="map-data-count">— NEGARA</span>
-            </div>
-            <div class="map-frame">
-              <div id="world-map" role="application" aria-label="Peta dunia interaktif. Arahkan kursor atau pilih negara untuk melihat nilai survei." tabindex="0"></div>
-              <div class="map-focus-card" id="map-focus-card" aria-live="polite">
-                <span class="focus-label">NEGARA DISOROT</span>
-                <h3 id="selected-country-name">Arahkan kursor atau pilih negara</h3>
-                <strong id="selected-country-value">—</strong>
-                <p id="selected-country-meta">Nilai survei akan tampil di sini.</p>
-              </div>
-            </div>
-            <div class="map-legend">
-              <span class="legend-title">PREVALENSI TERLAPOR</span>
-              <div class="legend-ramp" aria-label="Skala warna persentase">
-                <span><i class="legend-swatch" data-level="1"></i> &lt;10%</span>
-                <span><i class="legend-swatch" data-level="2"></i> 10–19,9%</span>
-                <span><i class="legend-swatch" data-level="3"></i> 20–29,9%</span>
-                <span><i class="legend-swatch" data-level="4"></i> 30–39,9%</span>
-                <span><i class="legend-swatch" data-level="5"></i> ≥40%</span>
-                <span><i class="legend-swatch legend-no-data"></i> Tanpa data / batas</span>
-              </div>
-            </div>
-            <p class="map-status" id="map-status" role="status" aria-live="polite">
-              Menyiapkan batas negara...
-            </p>
-          </section>
-
-          <aside class="side-rail side-rail-right">
-            <section class="country-panel" aria-labelledby="country-panel-title">
-              <div class="panel-heading">
-                <span class="panel-index">02</span>
-                <h2 id="country-panel-title">Inspektor negara</h2>
-              </div>
-              <div class="country-focus-row">
-                <div class="country-focus-copy">
-                  <span class="focus-label">NEGARA DISOROT</span>
-                  <h3 id="inspector-country-name">Pilih negara di peta</h3>
-                  <strong id="inspector-country-value">—</strong>
-                  <p id="inspector-country-meta">Nilai survei akan tampil di sini.</p>
-                </div>
-                <svg class="country-people-grid" id="country-people-grid" viewBox="0 0 100 110"
-                  role="img" aria-label="Ilustrasi 100 siluet; menunggu negara dipilih"></svg>
-              </div>
-              <p class="people-legend">
-                Setiap siluet kira-kira mewakili 1% sebagai ilustrasi, bukan jumlah responden atau individu tertentu.
-              </p>
-            </section>
-
-            <article class="chart-card compact-chart">
-              <div class="compact-chart-heading">
-                <div>
-                  <span class="chart-kicker">PERBANDINGAN GENDER</span>
-                  <h2>Pengalaman sebelum usia 18</h2>
-                </div>
-                <span class="chart-index">02</span>
-              </div>
-              <div class="chart-area compact-chart-area">
-                <canvas id="sex-comparison-chart" aria-label="Perbandingan prevalensi survei perempuan dan laki-laki pada tahun yang sama"></canvas>
-                <p class="chart-empty" hidden></p>
-              </div>
-            </article>
-
-            <article class="chart-card compact-chart">
-              <div class="compact-chart-heading">
-                <div>
-                  <span class="chart-kicker">TREN SURVEI</span>
-                  <h2>Disiplin keras terhadap anak</h2>
-                </div>
-                <span class="chart-index">03</span>
-              </div>
-              <div class="chart-area compact-chart-area">
-                <canvas id="discipline-trend-chart" aria-label="Tren rata-rata sederhana negara pelapor untuk disiplin keras terhadap anak"></canvas>
-                <p class="chart-empty" hidden></p>
-              </div>
-            </article>
-          </aside>
-        </section>
-
-        <section class="timeline-panel" aria-labelledby="timeline-title">
-          <div class="timeline-heading">
-            <div>
-              <span class="timeline-kicker">DATA FLOW STREAM / TIMELINE PLAYBACK</span>
-              <h2 id="timeline-title">Jelajahi tahun survei</h2>
-            </div>
-            <strong class="timeline-current-year" id="timeline-current-year">—</strong>
-          </div>
-          <div class="timeline-controls">
-            <button class="timeline-play" id="timeline-play" type="button" aria-pressed="false" disabled>
-              <span id="timeline-play-icon" aria-hidden="true">▶</span>
-              <span id="timeline-play-label">Putar</span>
-            </button>
-            <span class="timeline-year-edge" id="timeline-start-year">—</span>
-            <input id="timeline-slider" type="range" min="0" max="0" value="0"
-              aria-label="Pilih tahun untuk menampilkan hasil survei" disabled>
-            <span class="timeline-year-edge" id="timeline-end-year">—</span>
-            <span class="timeline-hint" id="timeline-hint">Pilih tahun atau putar rangkaian survei</span>
-          </div>
-        </section>
-
-        <section class="detail-section" aria-labelledby="detail-title">
-          <div class="detail-heading">
-            <div>
-              <span class="chart-kicker">PERBANDINGAN TAMBAHAN</span>
-              <h2 id="detail-title">Disiplin keras menurut jenis kelamin</h2>
-            </div>
-            <p>Hanya negara dengan hasil survei anak perempuan dan laki-laki pada tahun yang sama.</p>
-          </div>
-          <article class="chart-card detail-chart">
-            <div class="chart-area detail-chart-area">
-              <canvas id="discipline-sex-chart" aria-label="Perbandingan disiplin keras yang dialami anak perempuan dan laki-laki di negara dengan tahun survei yang sama"></canvas>
-              <p class="chart-empty" hidden></p>
-            </div>
-          </article>
-        </section>
-
-        <aside class="data-note">
-          <span class="note-icon" aria-hidden="true">i</span>
-          <div>
-            <strong>Cara membaca peta</strong>
-            <p>
-              Warna menunjukkan nilai persentase survei, bukan jumlah kasus. Rata-rata adalah
-              rata-rata sederhana negara pelapor (tanpa pembobotan populasi). Mode “terbaru tiap
-              negara” dapat mencampur tahun survei yang berbeda. Tidak ada data bukan berarti tidak
-              ada kasus.
-            </p>
-          </div>
-        </aside>
-      </main>
-
-      <footer class="portal-footer">
-        <span>JEJAK KEKERASAN <span class="footer-separator">/</span> PROYEK VISUALISASI DATA</span>
-        <span>
-          Sumber:
-          <a href="https://sdmx.data.unicef.org/ws/public/sdmxapi/rest/data/UNICEF,PT,1.0/all?format=sdmx-json"
-            target="_blank" rel="noreferrer">UNICEF SDMX API</a>
-          · Batas negara: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth</a>
-          · Leaflet
-        </span>
-      </footer>
     </div>
-  </body>
+
+    <!-- Educational Carousel -->
+    <div class="hero-carousel container"
+         aria-label="Childhood and safety educational topics">
+
+      <div class="carousel-track"
+           id="hero-cards"
+           aria-live="polite">
+      </div>
+
+      <div class="carousel-controls">
+
+        <button
+          class="circle-button"
+          id="carousel-prev"
+          type="button"
+          aria-label="Previous topic">
+          ‹
+        </button>
+
+        <div
+          id="carousel-dots"
+          class="carousel-dots"
+          aria-label="Choose topic">
+        </div>
+
+        <button
+          class="circle-button"
+          id="carousel-next"
+          type="button"
+          aria-label="Next topic">
+          ›
+        </button>
+
+      </div>
+
+      <p class="carousel-hint">
+        Swipe, drag, or use the arrows to explore.
+      </p>
+
+      <p class="hero-caption">
+        Fictional editorial illustrations, not portraits or
+        accounts of real survivors. Topics are educational,
+        not individual survey categories.
+      </p>
+
+    </div>
+
+  </header>
+
+  <main>
+
+    <!-- ======================================
+         DATA STORYTELLING SECTION
+    ======================================= -->
+
+    <section
+      class="story-section section-space"
+      id="story"
+      aria-labelledby="story-heading">
+
+      <div class="container">
+
+        <div class="section-intro centered">
+
+          <p class="eyebrow">
+            Behind the numbers
+          </p>
+
+          <h2 id="story-heading">
+            What do the numbers tell us?
+          </h2>
+
+          <p>
+            Begin with sexual violence before age 18:
+            two country survey examples, then the gaps
+            in available data. Explore other indicators
+            in the dashboard below.
+          </p>
+
+          <p class="content-note">
+            Content note: this page discusses violence
+            against children without graphic descriptions.
+            You may skip the story and go straight to the data.
+          </p>
+
+        </div>
+
+        <div class="story-grid">
+
+          <!-- Story Steps -->
+          <div class="story-steps">
+
+            <!-- Story 1: Georgia -->
+            <article
+              class="story-step"
+              data-story-step="0">
+
+              <p class="eyebrow">
+                Georgia · 2022
+              </p>
+
+              <h3>
+                Childhood experiences can stay
+                with people into adulthood.
+              </h3>
+
+              <div class="story-number" id="global-number">
+                —
+              </div>
+
+              <p id="global-description">
+                Loading the reported estimate for
+                women aged 18–29 in Georgia.
+              </p>
+
+              <p class="small" id="global-context"></p>
+
+            </article>
+
+            <!-- Story 2: Kenya -->
+            <article
+              class="story-step"
+              data-story-step="1">
+
+              <p class="eyebrow">
+                Kenya · 2022
+              </p>
+
+              <h3>
+                Sexual violence can affect
+                children of any sex.
+              </h3>
+
+              <div
+                class="story-number"
+                id="country-story-number">
+                —
+              </div>
+
+              <p id="country-story-description">
+                Loading the matched Kenya survey observations.
+              </p>
+
+              <p
+                class="small"
+                id="country-story-context">
+              </p>
+
+            </article>
+
+            <!-- Story 3: The Data Gap -->
+            <article
+              class="story-step"
+              data-story-step="2">
+
+              <p class="eyebrow">
+                The data gap
+              </p>
+
+              <h3>
+                Not every experience is equally
+                visible in the data.
+              </h3>
+
+              <p>
+                Country-level observations are available
+                for different numbers of female and male
+                survey indicators. This is a difference
+                in data coverage, not a measure of how
+                many people experienced violence.
+              </p>
+
+              <p class="small">
+                Missing observations must not be
+                interpreted as zero prevalence.
+              </p>
+
+            </article>
+
+          </div>
+
+          <!-- Sticky Story Visualization -->
+          <div class="story-visual card" id="story-visual">
+
+            <div class="story-visual-heading">
+
+              <div>
+
+                <p
+                  class="eyebrow"
+                  id="story-visual-label">
+                  Georgia · 2022
+                </p>
+
+                <h3 id="story-visual-title">
+                  Reported experience
+                </h3>
+
+              </div>
+
+              <div class="step-controls">
+
+                <button
+                  class="circle-button"
+                  id="story-prev"
+                  type="button"
+                  aria-label="Previous story insight">
+                  ‹
+                </button>
+
+                <button
+                  class="circle-button"
+                  id="story-next"
+                  type="button"
+                  aria-label="Next story insight">
+                  ›
+                </button>
+
+              </div>
+
+            </div>
+
+            <!-- Pictogram -->
+            <div
+              class="story-pictogram-wrap"
+              id="story-pictogram-wrap">
+
+              <span
+                class="visual-value"
+                id="story-visual-value">
+                —
+              </span>
+
+              <svg
+                class="people-grid"
+                id="story-people-grid"
+                viewBox="0 0 200 220"
+                role="img"
+                aria-label="Proportional illustration awaiting data">
+              </svg>
+
+              <p class="small">
+                Each figure represents one percentage
+                point, not an individual child or actual respondent.
+              </p>
+
+            </div>
+
+            <!-- Data Coverage Visualization -->
+            <div
+              class="coverage-visual"
+              id="story-coverage"
+              hidden>
+
+              <div>
+
+                <div class="coverage-label">
+                  <span>Female indicator</span>
+                  <strong id="coverage-female">—</strong>
+                </div>
+
+                <div class="coverage-track">
+                  <div id="coverage-female-bar"></div>
+                </div>
+
+              </div>
+
+              <div>
+
+                <div class="coverage-label">
+                  <span>Male indicator</span>
+                  <strong id="coverage-male">—</strong>
+                </div>
+
+                <div class="coverage-track">
+                  <div id="coverage-male-bar"></div>
+                </div>
+
+              </div>
+
+              <p class="small">
+                Country/area observations of respondents
+                aged 18–29. Regional aggregates excluded.
+              </p>
+
+            </div>
+
+            <div
+              class="story-visual-source"
+              id="story-visual-source">
+              UNICEF Child Protection · integrated dataset
+            </div>
+
+            <div class="story-progress" aria-hidden="true">
+              <i></i>
+              <i></i>
+              <i></i>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ======================================
+         INTEGRATED DATA EXPLORER
+    ======================================= -->
+
+    <section
+      class="explore-section section-space"
+      id="explore"
+      aria-labelledby="explore-heading">
+
+      <div class="container">
+
+        <!-- Section Header -->
+        <div class="section-intro explore-intro">
+
+          <div>
+
+            <p class="eyebrow">Data explorer</p>
+
+            <h2 id="explore-heading">
+              Explore the data.
+            </h2>
+
+            <p>
+              Explore one indicator and population group
+              at a time. Survey percentages and recorded
+              victim counts measure different things
+              and must not be combined.
+            </p>
+
+          </div>
+
+          <!-- Dataset Status -->
+          <div class="data-status">
+
+            <div class="api-chip">
+
+              <span class="status-dot"></span>
+
+              <span id="api-connection-label">
+                Loading integrated data
+              </span>
+
+            </div>
+
+            <p
+              id="status-message"
+              role="status"
+              aria-live="polite">
+              Preparing the cleaned dataset…
+            </p>
+
+            <button
+              class="text-button"
+              id="refresh-button"
+              type="button">
+              ↻ Reload dataset
+            </button>
+
+          </div>
+
+        </div>
+
+        <!-- Dataset Overview -->
+        <div
+          class="dataset-overview"
+          aria-label="Dataset summary">
+
+          <div>
+            <strong id="dataset-indicator-count">—</strong>
+            <span>Indicators</span>
+          </div>
+
+          <div>
+            <strong id="dataset-source-count">—</strong>
+            <span>Data sources</span>
+          </div>
+
+          <div>
+            <strong id="dataset-row-count">—</strong>
+            <span>Original observations, not cases</span>
+          </div>
+
+        </div>
+
+        <!-- Dynamic Topic Navigation -->
+        <div
+          class="topic-tabs"
+          id="topic-tabs"
+          role="group"
+          aria-label="Violence topic">
+        </div>
+
+        <!-- ======================================
+             DASHBOARD FILTERS
+        ======================================= -->
+
+        <div
+          class="filters card integrated-filters"
+          aria-label="Data explorer filters">
+
+          <!-- Indicator -->
+          <div class="control indicator-control">
+
+            <label for="indicator-filter">
+              Indicator
+            </label>
+
+            <select id="indicator-filter" disabled>
+            </select>
+
+          </div>
+
+          <!-- Age -->
+          <div class="control">
+
+            <label for="age-filter">
+              Age group
+            </label>
+
+            <select id="age-filter" disabled>
+            </select>
+
+          </div>
+
+          <!-- Sex -->
+          <div class="control">
+
+            <label for="sex-filter">
+              Sex
+            </label>
+
+            <select id="sex-filter" disabled>
+            </select>
+
+          </div>
+
+          <!-- Geographic Level -->
+          <div class="control">
+
+            <label for="scope-filter">
+              Geographic level
+            </label>
+
+            <select id="scope-filter" disabled>
+            </select>
+
+          </div>
+
+          <!-- Year -->
+          <div class="control">
+
+            <label for="year-filter">
+              Observation year
+            </label>
+
+            <select id="year-filter" disabled>
+
+              <option value="latest">
+                Latest available per area
+              </option>
+
+            </select>
+
+          </div>
+
+          <!-- Population Breakdown -->
+          <div class="control">
+
+            <label for="breakdown-filter">
+              Population breakdown
+            </label>
+
+            <select id="breakdown-filter" disabled>
+            </select>
+
+          </div>
+
+          <!-- Area -->
+          <div class="control">
+
+            <label for="country-filter">
+              Inspect an area
+            </label>
+
+            <select id="country-filter" disabled>
+
+              <option value="">
+                Select an area
+              </option>
+
+            </select>
+
+          </div>
+
+        </div>
+
+        <!-- Selected Indicator Definition -->
+        <div class="indicator-definition">
+
+          <div>
+
+            <h3 id="indicator-title">—</h3>
+
+            <p id="map-indicator-description">
+              Select an indicator to see its definition.
+            </p>
+
+          </div>
+
+          <div>
+
+            <span
+              class="data-pill"
+              id="indicator-unit">
+              —
+            </span>
+
+            <a
+              id="indicator-source-link"
+              href="#methodology"
+              target="_blank"
+              rel="noopener noreferrer">
+              Source ↗
+            </a>
+
+          </div>
+
+        </div>
+
+        <!-- ======================================
+             KPI METRICS
+        ======================================= -->
+
+        <div class="metric-grid">
+
+          <!-- Metric 1 -->
+          <article class="card metric">
+
+            <p>Reporting countries / areas</p>
+
+            <strong id="map-country-count">—</strong>
+
+            <small>
+              One selected observation per area
+            </small>
+
+          </article>
+
+          <!-- Metric 2 -->
+          <article class="card metric">
+
+            <p id="metric-two-label">
+              Mean of area values
+            </p>
+
+            <strong id="map-country-mean">—</strong>
+
+            <small id="metric-two-note">
+              Unweighted; not a global estimate
+            </small>
+
+          </article>
+
+          <!-- Metric 3 -->
+          <article class="card metric">
+
+            <p>Observation year(s)</p>
+
+            <strong id="map-year-range">—</strong>
+
+            <small>
+              Among the displayed observations
+            </small>
+
+          </article>
+
+        </div>
+
+        <p class="filter-note" id="map-summary-note"></p>
+
+        <!-- ======================================
+             INTERACTIVE WORLD MAP
+        ======================================= -->
+
+        <div class="map-layout">
+
+          <article class="card map-panel">
+
+            <!-- Map Header -->
+            <div class="map-heading">
+
+              <div>
+
+                <h3 id="map-title">
+                  Observed values by area
+                </h3>
+
+                <p id="map-subtitle">
+                  Select a country on the map
+                  or use the area selector.
+                </p>
+
+              </div>
+
+              <span
+                class="data-pill"
+                id="map-data-count">
+                —
+              </span>
+
+            </div>
+
+            <!-- Choropleth Map -->
+            <div id="map-visual">
+
+              <div
+                id="world-map"
+                role="application"
+                aria-label="Interactive world map. Select a country or use the area selector."
+                tabindex="0">
+              </div>
+
+              <div
+                class="map-legend"
+                id="map-legend"
+                aria-label="Map color scale">
+              </div>
+
+              <p
+                class="small"
+                id="map-status"
+                role="status">
+                Preparing country boundaries…
+              </p>
+
+            </div>
+
+            <!-- Placeholder for COUNT or Subnational Data -->
+            <div
+              class="map-placeholder"
+              id="map-placeholder"
+              hidden>
+
+              <strong id="map-placeholder-title">
+                Area-level data
+              </strong>
+
+              <p id="map-placeholder-message"></p>
+
+            </div>
+
+            <!-- Timeline -->
+            <div class="timeline">
+
+              <div class="timeline-heading">
+
+                <strong>
+                  Explore available years
+                </strong>
+
+                <b id="timeline-current-year">—</b>
+
+              </div>
+
+              <div class="timeline-controls">
+
+                <button
+                  class="button button-outline timeline-play"
+                  id="timeline-play"
+                  type="button"
+                  aria-pressed="false"
+                  disabled>
+
+                  <span
+                    id="timeline-play-icon"
+                    aria-hidden="true">
+                    ▶
+                  </span>
+
+                  <span id="timeline-play-label">
+                    Play
+                  </span>
+
+                </button>
+
+                <span id="timeline-start-year">—</span>
+
+                <input
+                  id="timeline-slider"
+                  type="range"
+                  min="0"
+                  max="0"
+                  value="0"
+                  aria-label="Select observation year"
+                  disabled>
+
+                <span id="timeline-end-year">—</span>
+
+              </div>
+
+              <p class="small" id="timeline-hint"></p>
+
+            </div>
+
+          </article>
+
+          <!-- ======================================
+               AREA INSPECTOR
+          ======================================= -->
+
+          <aside
+            class="card country-panel"
+            aria-labelledby="country-panel-title">
+
+            <p class="eyebrow">
+              Area insights
+            </p>
+
+            <h3 id="country-panel-title">
+              Selected area
+            </h3>
+
+            <h4 id="inspector-country-name">
+              Choose an area
+            </h4>
+
+            <strong
+              class="inspector-value"
+              id="inspector-country-value">
+              —
+            </strong>
+
+            <p
+              id="inspector-country-meta"
+              class="small">
+              Use the selector or map.
+            </p>
+
+            <svg
+              class="people-grid inspector-grid"
+              id="country-people-grid"
+              viewBox="0 0 200 220"
+              role="img"
+              aria-label="No area selected">
+            </svg>
+
+            <p
+              class="small"
+              id="inspector-unit-note">
+              Each figure represents one percentage
+              point, not an actual person.
+            </p>
+
+            <p
+              id="inspector-country-source"
+              class="small"
+              hidden>
+            </p>
+
+            <details id="inspector-footnote" hidden>
+
+              <summary>
+                Survey notes
+              </summary>
+
+              <p
+                id="inspector-note-text"
+                class="small">
+              </p>
+
+            </details>
+
+          </aside>
+
+        </div>
+
+        <!-- ======================================
+             CHART VISUALIZATIONS
+        ======================================= -->
+
+        <div class="charts-heading">
+
+          <h3>
+            Understanding the patterns
+          </h3>
+
+          <p>
+            Compare observations only within
+            the selected indicator, age group, and unit.
+          </p>
+
+        </div>
+
+        <div class="chart-grid">
+
+          <!-- Chart 1: Area Comparison -->
+          <article class="card chart-card">
+
+            <h3 id="map-ranking-title">
+              Observed values by area
+            </h3>
+
+            <p class="small" id="rank-subtitle"></p>
+
+            <div class="chart-area rank-area">
+
+              <canvas
+                id="girls-chart"
+                role="img"
+                aria-label="Chart of selected indicator values">
+              </canvas>
+
+              <p class="chart-empty" hidden></p>
+
+            </div>
+
+          </article>
+
+          <!-- Chart 2: Female and Male Comparison -->
+          <article class="card chart-card">
+
+            <h3 id="pair-title">
+              Female and male observations
+            </h3>
+
+            <p class="small" id="pair-subtitle"></p>
+
+            <div class="chart-area pair-area">
+
+              <canvas
+                id="sex-comparison-chart"
+                role="img"
+                aria-label="Matched female and male observations">
+              </canvas>
+
+              <p class="chart-empty" hidden></p>
+
+            </div>
+
+          </article>
+
+          <!-- Chart 3: Data Coverage Over Time -->
+          <article class="card chart-card coverage-chart">
+
+            <h3>
+              Data coverage over time
+            </h3>
+
+            <p class="small" id="coverage-subtitle">
+              The number of areas with observations per year.
+              This is not a trend in violence.
+            </p>
+
+            <div class="chart-area coverage-area">
+
+              <canvas
+                id="coverage-chart"
+                role="img"
+                aria-label="Line chart of available area observations by year">
+              </canvas>
+
+              <p class="chart-empty" hidden></p>
+
+            </div>
+
+          </article>
+
+        </div>
+
+        <!-- ======================================
+             DATA TABLE AND CSV DOWNLOAD
+        ======================================= -->
+
+        <details
+          class="card data-table-card"
+          id="data-table">
+
+          <summary>
+            View underlying observations <span>+</span>
+          </summary>
+
+          <p class="small">
+            Filtered rows include area, year, unit, age,
+            sex, breakdown and source. The complete cleaned
+            file also retains rows flagged for review.
+          </p>
+
+          <!-- Download Actions -->
+          <div class="table-actions integration-downloads">
+
+            <a
+              class="button button-outline"
+              href="data/global_child_violence.csv"
+              download>
+              Full dataset CSV
+            </a>
+
+            <button
+              class="button button-outline"
+              id="download-csv"
+              type="button"
+              disabled>
+              Download filtered CSV
+            </button>
+
+          </div>
+
+          <!-- Observation Table -->
+          <div class="table-scroll">
+
+            <table>
+
+              <thead>
+                <tr>
+                  <th scope="col">Country / area</th>
+                  <th scope="col">Year</th>
+                  <th scope="col">Value</th>
+                  <th scope="col">Age</th>
+                  <th scope="col">Sex</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">Note</th>
+                </tr>
+              </thead>
+
+              <tbody id="observation-table-body">
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </details>
+
+      </div>
+
+    </section>
+
+    <!-- ======================================
+         METHODOLOGY AND DATA SOURCES
+    ======================================= -->
+
+    <section
+      id="methodology"
+      class="method-section section-space"
+      aria-labelledby="method-heading">
+
+      <div class="container method-grid">
+
+        <div>
+
+          <p class="eyebrow">
+            Beyond what we know
+          </p>
+
+          <h2 id="method-heading">
+            Absence of data is not absence of violence.
+          </h2>
+
+          <p>
+            Different surveys use different questions,
+            definitions and methods. Experiences may not
+            be disclosed or recorded. The available
+            observations are only part of the picture.
+          </p>
+
+        </div>
+
+        <div class="method-notes">
+
+          <!-- Indicator Definition -->
+          <details open>
+
+            <summary>
+              What the indicators measure
+            </summary>
+
+            <p>
+              UNICEF sexual violence indicators refer to
+              respondents aged 18–29 recalling experiences
+              before age 18. Other indicators cover violent
+              discipline (ages 1–14), bullying (13–15),
+              HBSC cyberbullying and physical fighting
+              (11, 13, 15), and UNODC recorded victims
+              of intentional homicide (15–17).
+            </p>
+
+          </details>
+
+          <!-- Data Interpretation -->
+          <details>
+
+            <summary>
+              How to interpret the data
+            </summary>
+
+            <p>
+              Survey estimates (%) and recorded counts
+              are not directly comparable. Latest mode
+              may mix years; no observation does not
+              imply zero. Counts are not population-adjusted
+              rates. Physical fighting at least once and
+              at least three times are overlapping
+              thresholds, not independent groups.
+            </p>
+
+          </details>
+
+          <!-- Data Cleaning -->
+          <details>
+
+            <summary>
+              Cleaning and geographic coverage
+            </summary>
+
+            <p>
+              The dashboard uses the group's cleaned
+              integrated JSON, with the matching CSV
+              available for download. It keeps country/territory
+              and subnational observations separate.
+              Rows flagged for review are excluded from
+              charts and retained in the original file.
+              UNICEF survey notes are retained; different
+              questionnaires and coverage may limit comparisons.
+            </p>
+
+          </details>
+
+          <!-- Data Sources -->
+          <details>
+
+            <summary>
+              Data sources
+            </summary>
+
+            <p>
+
+              <a
+                href="https://data.unicef.org/"
+                target="_blank"
+                rel="noopener noreferrer">
+                UNICEF Child Protection
+              </a>
+
+              ·
+
+              <a
+                href="https://gateway.euro.who.int/en/datasets/hbsc/"
+                target="_blank"
+                rel="noopener noreferrer">
+                HBSC / WHO Europe
+              </a>
+
+              ·
+
+              <a
+                href="https://data.unodc.org/datareport/hom-victim"
+                target="_blank"
+                rel="noopener noreferrer">
+                UNODC homicide victims
+              </a>
+
+              . Map boundaries: Natural Earth.
+
+            </p>
+
+          </details>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ======================================
+         RESOURCES SECTION
+    ======================================= -->
+
+    <section
+      id="resources"
+      class="resources-section section-space"
+      aria-labelledby="resources-heading">
+
+      <div class="container">
+
+        <div class="section-intro centered">
+
+          <p class="eyebrow">
+            Every voice matters
+          </p>
+
+          <h2 id="resources-heading">
+            Awareness is a starting point.
+          </h2>
+
+          <p>
+            Learn more from established sources.
+            UnSilenced is an educational student project,
+            not a reporting or crisis-support service.
+          </p>
+
+        </div>
+
+        <div class="resource-grid">
+
+          <!-- UNICEF Data -->
+          <a
+            class="card resource-card"
+            href="https://data.unicef.org/topic/child-protection/violence/sexual-violence/"
+            target="_blank"
+            rel="noopener noreferrer">
+
+            <span>UNICEF DATA ↗</span>
+
+            <h3>
+              Sexual violence against children
+            </h3>
+
+            <p>
+              Explore the data and definitions
+              behind this topic.
+            </p>
+
+          </a>
+
+          <!-- UNICEF Report -->
+          <a
+            class="card resource-card"
+            href="https://data.unicef.org/resources/when-numbers-demand-action/"
+            target="_blank"
+            rel="noopener noreferrer">
+
+            <span>UNICEF REPORT ↗</span>
+
+            <h3>
+              When Numbers Demand Action
+            </h3>
+
+            <p>
+              Read the report on the global scale
+              of sexual violence against children.
+            </p>
+
+          </a>
+
+          <!-- Support Directory -->
+          <a
+            class="card resource-card"
+            href="https://childhelplineinternational.org/helplines/"
+            target="_blank"
+            rel="noopener noreferrer">
+
+            <span>SUPPORT DIRECTORY ↗</span>
+
+            <h3>
+              Find a child helpline
+            </h3>
+
+            <p>
+              Find local support services listed
+              by Child Helpline International.
+            </p>
+
+          </a>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ======================================
+         CLOSING SECTION
+    ======================================= -->
+
+    <section class="closing">
+
+      <div
+        class="closing-cloud"
+        aria-hidden="true">
+      </div>
+
+      <div class="container">
+
+        <h2>
+          Childhood should be remembered for joy,<br>
+          not violence.
+        </h2>
+
+        <p>
+          Let no voice go unheard.
+        </p>
+
+        <a class="button button-navy" href="#home">
+          Back to the beginning ↑
+        </a>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ======================================
+       FOOTER
+  ======================================= -->
+
+  <footer class="footer">
+
+    <div class="container footer-inner">
+
+      <div>
+
+        <a class="brand" href="#home">
+          Un<span>Silenced.</span>
+        </a>
+
+        <p>
+          A student data visualization project · Telkom University
+        </p>
+
+      </div>
+
+      <div>
+
+        <a
+          href="https://data.unicef.org/"
+          target="_blank"
+          rel="noopener noreferrer">
+          UNICEF ↗
+        </a>
+
+        <a
+          href="https://www.naturalearthdata.com/"
+          target="_blank"
+          rel="noopener noreferrer">
+          Map: Natural Earth ↗
+        </a>
+
+        <a
+          href="https://gateway.euro.who.int/en/datasets/hbsc/"
+          target="_blank"
+          rel="noopener noreferrer">
+          HBSC ↗
+        </a>
+
+        <a
+          href="https://data.unodc.org/datareport/hom-victim"
+          target="_blank"
+          rel="noopener noreferrer">
+          UNODC ↗
+        </a>
+
+        <a href="#methodology">
+          Methodology
+        </a>
+
+      </div>
+
+    </div>
+
+  </footer>
+
+</body>
+
 </html>
