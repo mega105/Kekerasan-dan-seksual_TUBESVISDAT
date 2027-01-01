@@ -16,7 +16,7 @@ Do not open the HTML as a `file://` URL: the local JSON and GeoJSON are fetched 
 
 ## Dashboard and interactions
 
-- Blue-and-white editorial landing page with keyboard/touch-operated educational carousel; original fictional child illustrations.
+- Blue-and-white editorial landing page with keyboard/touch-operated educational carousel; topic cards open related external reporting, and original fictional child illustrations.
 - Scroll-driven story with proportional human pictograms and manual step controls.
 - Choropleth world map, country selector / inspector, source and survey notes.
 - Chart 1: horizontal bars for up to ten observed country/area prevalence values (current indicator and survey-year filter).

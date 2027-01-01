@@ -51,11 +51,11 @@ let loading=false,mapLoading=false;
 
 // ---------- Educational carousel ----------
 const TOPICS = [
-  {title:"Sexual violence",desc:"Safety, bodily autonomy and the right to be heard.",position:"0% 0%"},
-  {title:"Violent discipline",desc:"Every child deserves non-violent care.",position:"50% 0%"},
-  {title:"Bullying and cyberbullying",desc:"Safety at school and in digital spaces.",position:"100% 0%"},
-  {title:"Physical fighting",desc:"Understanding conflict among young people.",position:"0% 100%"},
-  {title:"Fatal violence",desc:"Every child's life matters.",position:"50% 100%"}
+  {title:"Sexual violence",desc:"Safety, bodily autonomy and the right to be heard.",position:"0% 0%",source:"Kompas.id · Indonesia",article:"Allegations of sexual violence and child abuse during August demonstrations",url:"https://news.google.com/rss/articles/CBMiwAFBVV95cUxQaFVYLUVJZUIzZEQ4TXd3a0VqaUdycHpTRUo1TVRNN3FEY3RfT1l4aWVENDg2X2UtUHNvMk16VDkyYnR4a1hFeWpqRVRDM3dDNWZNNU9VbVF5ZzZ5aDZtX1BCakVjS243ZjlBamU0eVhiV3RZSnE1dTV1UW8wUE1xZFZVRmU0VFhySDhvbURob1V0QTZsZlNxbDFfUGFsNV9mazNFUS1JeS1aRWxTSnpyTkRQTkowckV0VEsxLUgyT1I?oc=5"},
+  {title:"Violent discipline",desc:"Every child deserves non-violent care.",position:"50% 0%",source:"Ateneo de Manila University · Philippines",article:"Disiplinang walang palo: Challenging common Filipino parenting misbeliefs",url:"https://news.google.com/rss/articles/CBMiqwFBVV95cUxPUUJEQUVmRHJSX1ZyUzVGNFB6bnhpTFFOckUyZFpRZVBhbWdHOUJLeTB2MU0zeFVpeWVFR192X0x4UUFfMlprckNNdVF4Ulgwcmo4RDZaVFZ4TGVZdkhPQ1NFWU9VVmFzS0x6Y1RHM0QtOFE3VEFLc3FqeGo4RXNDUmVPdmRMY2FuOHVZNVpUTmdqYTViR0lxVUNJWFA0Z3FaQkNPZnZfSE9JUnc?oc=5"},
+  {title:"Bullying and cyberbullying",desc:"Safety at school and in digital spaces.",position:"100% 0%",source:"NHK WORLD-JAPAN · Japan",article:"School bullying in Japan hit record high in fiscal 2025",url:"https://news.google.com/rss/articles/CBMiY0FVX3lxTE0xXzJnTjhrSHBuREtKZTY1UmdTSFplVnhqZnFpSDVsLWU0dllYZXpWQmVjX3VmVmpCdjhxSW1MVldZNUVqNnVzOERmbC1ycmViWkd3bnRNeUVNT3JNbklXRXlwYw?oc=5"},
+  {title:"Physical fighting",desc:"Understanding conflict among young people.",position:"0% 100%",source:"The Globe and Mail · Canada",article:"Surge in student violence brings Canadian teachers to a breaking point",url:"https://news.google.com/rss/articles/CBMisAFBVV95cUxNSkhVQnliS1NuOE5yWFpTd1NMNXE4UjdyMzRKQ0lpeWNaUFpXZ2IyVlFFSFN2ZDZEX2FvcnBkeEdhVG92dEhuTWhBS0pNX1pic1NnYTdKVExoRkR6bEc3aHJ6Ri1BMHg4X0lySWNGczRzUWJKZ2IxSHNnWlBJSXkybF9mUUNBNndpRU1WM19Uek1CWGRTSXdIbm5pTEFmV05BQmVJQ2pldzRLbjZGdnk0MQ?oc=5"},
+  {title:"Fatal violence",desc:"Every child's life matters.",position:"50% 100%",source:"UNICEF · Latin America and the Caribbean",article:"Child homicides in Latin America and the Caribbean are over three times the global average",url:"https://news.google.com/rss/articles/CBMivAFBVV95cUxNYXpEZTJtTmlIdHdMT2NOd2dSZG5FMnlSdXNXcDlMMFRYODhtZXRfcE9fUVFWYldWak95dnpPeVdIYmxIRU9GaFJBVTdKQTFqaWlKaVhEQS1PVmtSYjhfbUk1YTFyRzU2UUdnOExVd3Z5Tmw2QlJzelA4blBnaTFlVjFpenprTm9DUGNmdC1aUS1IZkZrbE10WW5UV1FVdXBIOU5CanJTT2c1cm90ZXNKOW5jSVhzX2NxWENCcQ?oc=5"}
 ];
 let activeTopic=0;
 function renderCarousel(){
@@ -63,12 +63,14 @@ function renderCarousel(){
   track.replaceChildren();
   for(const offset of [-2,-1,0,1,2]){
     const i=(activeTopic+offset+TOPICS.length)%TOPICS.length,t=TOPICS[i];
-    const card=document.createElement("button");card.type="button";card.className="topic-card";card.dataset.offset=String(offset);
-    card.setAttribute("aria-label",t.title+", "+t.desc);card.setAttribute("aria-pressed",String(offset===0));
+    const card=document.createElement("a");card.className="topic-card";card.dataset.offset=String(offset);
+    card.href=t.url;card.target="_blank";card.rel="noopener noreferrer";
+    card.setAttribute("aria-label","Read "+t.article+" from "+t.source);
     const art=document.createElement("span");art.className="topic-art";art.style.setProperty("--position",t.position);art.setAttribute("aria-hidden","true");
     const copy=document.createElement("span");copy.className="topic-copy";
     const title=document.createElement("strong");title.textContent=t.title;const desc=document.createElement("small");desc.textContent=t.desc;copy.append(title,desc);
-    card.append(art,copy);card.addEventListener("click",()=>{activeTopic=i;renderCarousel();track.querySelector('[data-offset="0"]')?.focus({preventScroll:true});});track.append(card);
+    const source=document.createElement("span");source.className="topic-source";source.textContent="Read from "+t.source+" ↗";
+    copy.append(source);card.append(art,copy);track.append(card);
   }
   dots.replaceChildren();
   TOPICS.forEach((topic,i)=>{

@@ -365,6 +365,7 @@ summary:focus-visible,
 }
 
 .topic-card {
+  display: block;
   padding: 0;
   text-align: left;
   color: var(--ink);
@@ -372,6 +373,7 @@ summary:focus-visible,
   border: 1px solid #ffffffc9;
   border-radius: 18px;
   overflow: hidden;
+  text-decoration: none;
   box-shadow: 0 10px 30px rgba(32,69,91,.1);
   transform:
     rotate(var(--rot, 0deg))
@@ -441,6 +443,15 @@ summary:focus-visible,
   margin-top: 5px;
   line-height: 1.45;
   color: #49697c;
+}
+
+.topic-source {
+  display: block;
+  margin-top: 8px;
+  color: #246d9a;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.35;
 }
 
 .carousel-controls {
