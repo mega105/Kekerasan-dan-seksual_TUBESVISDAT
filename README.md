@@ -70,7 +70,7 @@ Import the group GitHub repository into Vercel, choose **Other** as the framewor
 - M. Faishal Rafid (103012580034) — data collection and cleaning
 - Adrian Maulana (103012580060) — original repository, data/map/chart implementation and deployment
 - Krisnia Syahwadani (103012580012) — frontend redesign, UI/UX and testing
-- Bintang — documentation and presentation
+- Muhammad Bintang Rayhan Fahrezy (103012580052) — documentation and presentation
 
 Add all members' NIMs and full official names before submission.
 
